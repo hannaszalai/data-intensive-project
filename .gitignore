@@ -3,17 +3,25 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# virtual environments
+# Virtual environments
 venv/
 .venv/
 env/
 
-# Environment variables
+# Environment variables and passwords
 .env
+.env.*
+!.env.example
 
-# VS Code
+# Database backups
+backups/
+*.dump
+*.backup
+
+# IDE / Editors
 .vscode/
+.idea/
 
-# system files
+# System files
 .DS_Store
 Thumbs.db

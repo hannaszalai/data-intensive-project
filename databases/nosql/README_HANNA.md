@@ -48,7 +48,7 @@ pip install -r requirements.txt
 python -m databases.nosql.init_nosql_data
 ```
 
-This script loads all entities directly from `database_nosql/mock_data.json` and:
+This script loads all entities directly from `databases/nosql/mock_data.json` and:
 
 - Inserts 15 restaurants (103 menu items, 37 reviews) across 3 regions in MongoDB
 - Inserts 50 driver location history records

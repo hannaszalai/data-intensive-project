@@ -1,25 +1,59 @@
-services: 
+services:
   # ---------------------------------------------------------------------------
-  # PostgreSQL (relational database)
+  # PostgreSQL Primary Database (Regional Partitioned Orders + Payments)
   # ---------------------------------------------------------------------------
-  postgres:
-    image: postgres:16-alpine
-    container_name: postgres
-    hostname: postgres
-    ports:
-      - "5432:5432"
+  postgres-primary:
+    image: postgres:17
+    container_name: postgres-primary
+    hostname: postgres-primary
     environment:
-      POSTGRES_USER: foodgo_user
-      POSTGRES_PASSWORD: foodgo_password
-      POSTGRES_DB: foodgo_sql
+      POSTGRES_DB: ${POSTGRES_DB:-foodgo}
+      POSTGRES_USER: ${POSTGRES_USER:-foodgo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-foodgo_password}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_password}
+    ports:
+      - "127.0.0.1:5433:5432"
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-primary-data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
     networks:
       - foodgo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-foodgo_user} -d ${POSTGRES_DB:-foodgo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
-  
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL Read-Only Standby Replica (WAL Streaming Replication)
+  # ---------------------------------------------------------------------------
+  postgres-standby:
+    image: postgres:17
+    container_name: postgres-standby
+    hostname: postgres-standby
+    environment:
+      PGDATA: /var/lib/postgresql/data
+      POSTGRES_USER: ${POSTGRES_USER:-foodgo_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-foodgo_password}
+      REPLICATION_PASSWORD: ${REPLICATION_PASSWORD:-replicator_password}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres-standby-data:/var/lib/postgresql/data
+      - ./bootstrap_standby.sh:/scripts/bootstrap_standby.sh:ro
+    entrypoint: ["bash", "/scripts/bootstrap_standby.sh"]
+    networks:
+      - foodgo-network
+    depends_on:
+      postgres-primary:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
-  postgres-data:
+  postgres-primary-data:
+    driver: local
+  postgres-standby-data:
     driver: local
 
 networks:

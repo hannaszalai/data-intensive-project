@@ -1,9 +1,19 @@
+"""
+verify_hanna_part.py
+FoodGo University Project - Part 2: Standalone NoSQL Verification Script
+
+Tests regional partitioning, MongoDB primary-to-secondary replication,
+Optimistic Concurrency Control (OCC), Redis caching and carts, and Kafka
+event streaming.
+"""
+
+import json
 import os
 import time
-import json
+
+from kafka import KafkaConsumer, KafkaProducer
 from pymongo import MongoClient
 import redis
-from kafka import KafkaProducer, KafkaConsumer
 
 MONGO_PRIMARY_URI = os.getenv(
     "MONGO_PRIMARY_URI",
@@ -15,16 +25,35 @@ MONGO_SECONDARY_URI = os.getenv(
 )
 REDIS_HOST = os.getenv("REDIS_HOST", "localhost")
 REDIS_PORT = int(os.getenv("REDIS_PORT", 6379))
-KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
+KAFKA_BOOTSTRAP = (
+    os.getenv("KAFKA_BROKER")
+    or os.getenv("KAFKA_BOOTSTRAP", "localhost:9092")
+)
 
 
 def print_section(title: str) -> None:
+    """Prints a formatted section header to separate test output.
+
+    Parameters:
+        title (str): Section title to display.
+
+    Returns:
+        None
+    """
     print("\n" + "=" * 60)
     print("  " + title)
     print("=" * 60)
 
 
 def test_regional_partitioning(db) -> None:
+    """Tests horizontal partitioning by querying restaurants per RegionID.
+
+    Parameters:
+        db: pymongo Database object connected to foodgo_nosql.
+
+    Returns:
+        None
+    """
     print_section("TEST 1 - Regional Partitioning (Horizontal Fragmentation)")
     for region in ["FI-LPR", "FI-HEL", "FI-LAH"]:
         count = db.restaurants.count_documents({"RegionID": region})
@@ -40,7 +69,19 @@ def test_regional_partitioning(db) -> None:
     print("\nResult: Each region contains only its own restaurants. Partitioning verified.")
 
 
-def test_replication(primary_client, secondary_client) -> None:
+def test_replication(primary_client: MongoClient, secondary_client: MongoClient) -> None:
+    """Tests MongoDB primary-to-secondary replication.
+
+    Writes a test document to the primary node, waits briefly for replication,
+    reads it back from the secondary replica, and cleans up the test document.
+
+    Parameters:
+        primary_client (MongoClient): Client connected to the primary MongoDB node.
+        secondary_client (MongoClient): Client connected to the secondary MongoDB node.
+
+    Returns:
+        None
+    """
     print_section("TEST 2 - MongoDB Replication (Primary Write, Secondary Read)")
 
     db_primary = primary_client["foodgo_nosql"]
@@ -57,15 +98,12 @@ def test_replication(primary_client, secondary_client) -> None:
         "Rating": 5.0
     }
 
-    # Write to primary
     db_primary.restaurants.delete_many({"RestaurantID": "REST-999"})
     db_primary.restaurants.insert_one(test_doc)
     print("Written to PRIMARY: REST-999 Replication Test Restaurant")
 
-    # Give replica a moment to sync
     time.sleep(2)
 
-    # Read from secondary
     result = db_secondary.restaurants.find_one(
         {"RestaurantID": "REST-999"},
         {"_id": 0, "Name": 1, "RegionID": 1}
@@ -76,14 +114,20 @@ def test_replication(primary_client, secondary_client) -> None:
     else:
         print("Result: Document not yet replicated (may need more time). Try running again.")
 
-    # Cleanup
     db_primary.restaurants.delete_many({"RestaurantID": "REST-999"})
 
 
 def test_optimistic_concurrency_control(db) -> None:
+    """Tests Optimistic Concurrency Control (OCC) with simulated concurrent edits.
+
+    Parameters:
+        db: pymongo Database object connected to foodgo_nosql.
+
+    Returns:
+        None
+    """
     print_section("TEST 3 - Optimistic Concurrency Control (OCC)")
 
-    # Get current version of REST-101
     restaurant = db.restaurants.find_one(
         {"RestaurantID": "REST-101"},
         {"_id": 0, "version": 1, "Name": 1}
@@ -91,7 +135,6 @@ def test_optimistic_concurrency_control(db) -> None:
     current_version = restaurant["version"]
     print(f"Restaurant REST-101 current version: {current_version}")
 
-    # Manager A updates with correct version -> should succeed
     result_a = db.restaurants.update_one(
         {"RestaurantID": "REST-101", "version": current_version},
         {
@@ -108,7 +151,6 @@ def test_optimistic_concurrency_control(db) -> None:
     else:
         print(f"Manager A update (version={current_version}): FAILED")
 
-    # Manager B tries with the same (now stale) version -> should fail
     result_b = db.restaurants.update_one(
         {"RestaurantID": "REST-101", "version": current_version},
         {
@@ -125,7 +167,6 @@ def test_optimistic_concurrency_control(db) -> None:
     else:
         print(f"Manager B update (version={current_version}): unexpectedly succeeded")
 
-    # Restore original price
     db.restaurants.update_one(
         {"RestaurantID": "REST-101"},
         {"$set": {"Menus.$[elem].Price": 8.50}, "$inc": {"version": 1}},
@@ -134,12 +175,19 @@ def test_optimistic_concurrency_control(db) -> None:
     print("Result: OCC verified. Stale version update rejected; fresh version accepted.")
 
 
-def test_redis_caching(r) -> None:
+def test_redis_caching(r: redis.Redis) -> None:
+    """Tests Redis menu caching, cache invalidation, and shopping cart updates.
+
+    Parameters:
+        r (redis.Redis): Active Redis client instance.
+
+    Returns:
+        None
+    """
     print_section("TEST 4 - Redis Caching and Shopping Cart")
 
     cache_key = "cache:menu:FI-LPR:REST-101"
 
-    # Test 1: Cache hit on pre-warmed key
     cached = r.get(cache_key)
     if cached:
         data = json.loads(cached)
@@ -150,26 +198,23 @@ def test_redis_caching(r) -> None:
         ttl = r.ttl(cache_key)
         print(f"  TTL remaining: {ttl}s")
     else:
-        print(f"Cache MISS for {cache_key} (run init_nosql_data.py first)")
+        print(f"Cache MISS for {cache_key} (run init_nosql_data first)")
 
-    # Test 2: Cache invalidation
     r.delete(cache_key)
     print(f"\nCache INVALIDATED: deleted {cache_key}")
     cached_after = r.get(cache_key)
     print(f"Cache after invalidation: {'HIT (unexpected)' if cached_after else 'MISS (correct)'}")
 
-    # Test 3: Shopping cart for CUST-201 (Part 1 Payment UI example)
     cart_raw = r.get("cart:CUST-201")
     if cart_raw:
         cart = json.loads(cart_raw)
-        print(f"\nCart for CUST-201 (Part 1 Payment UI example):")
+        print("\nCart for CUST-201 (Part 1 Payment UI example):")
         for item in cart.get("Items", []):
             print(f"  {item['Name']}: {item['Price']} EUR x {item.get('Quantity', 1)}")
         print(f"  Total: {cart.get('TotalPrice', 0):.2f} EUR")
     else:
-        print("\ncart:CUST-201 not found (run init_nosql_data.py first)")
+        print("\ncart:CUST-201 not found (run init_nosql_data first)")
 
-    # Test 4: Modify cart
     new_items = [
         {"ItemID": "ITEM-1001", "Name": "Margherita Pizza", "Price": 8.50, "Quantity": 2},
         {"ItemID": "ITEM-1003", "Name": "Carbonara Pasta", "Price": 9.00, "Quantity": 1}
@@ -186,6 +231,14 @@ def test_redis_caching(r) -> None:
 
 
 def test_kafka_streaming(bootstrap: str) -> None:
+    """Tests Kafka GPS and order status event publishing and consumption.
+
+    Parameters:
+        bootstrap (str): Kafka bootstrap server address, e.g. "localhost:9092".
+
+    Returns:
+        None
+    """
     print_section("TEST 5 - Kafka Event Streaming (Driver GPS and Order Status)")
 
     producer = KafkaProducer(
@@ -194,7 +247,6 @@ def test_kafka_streaming(bootstrap: str) -> None:
         key_serializer=lambda k: k.encode("utf-8")
     )
 
-    # Publish 3 GPS events for different drivers
     gps_events = [
         {"DriverID": "DRV-001", "OrderID": "ORD-5001", "Latitude": 61.0590, "Longitude": 28.1865, "RegionID": "FI-LPR"},
         {"DriverID": "DRV-002", "OrderID": "ORD-5002", "Latitude": 60.1699, "Longitude": 24.9384, "RegionID": "FI-HEL"},
@@ -207,7 +259,6 @@ def test_kafka_streaming(bootstrap: str) -> None:
             f"({event['Latitude']}, {event['Longitude']}) for order {event['OrderID']}"
         )
 
-    # Publish 3 order status events (a single order progressing)
     status_events = [
         {"OrderID": "ORD-5010", "RegionID": "FI-LPR", "Status": "NEW"},
         {"OrderID": "ORD-5010", "RegionID": "FI-LPR", "Status": "PREPARING"},
@@ -220,7 +271,6 @@ def test_kafka_streaming(bootstrap: str) -> None:
     producer.flush()
     producer.close()
 
-    # Consume from driver-locations
     print("\nConsuming recent driver-locations events:")
     consumer = KafkaConsumer(
         "driver-locations",
@@ -247,6 +297,14 @@ def test_kafka_streaming(bootstrap: str) -> None:
 
 
 def main() -> None:
+    """Runs all five NoSQL verification tests in sequence.
+
+    Parameters:
+        None
+
+    Returns:
+        None
+    """
     print("FoodGo NoSQL Layer - Verification Script")
     print("Student: Hanna | Part 2 - NoSQL, Caching, Streaming")
     print("Connecting to services...")
@@ -267,10 +325,6 @@ def main() -> None:
     print("\n" + "=" * 60)
     print("All tests completed.")
     print("=" * 60)
-
-
-if __name__ == "__main__":
-    main()
 
 
 if __name__ == "__main__":
