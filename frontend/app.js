@@ -1,7 +1,6 @@
 const API_URL = "http://localhost:8000";
 const REGION_ID = "FI-LPR";
 const IMAGE_PATH = "images/customer/";
-const USE_MOCK_DATA = true;
 
 const restaurantImages = {
     "REST-101": "pizzarestaurant.png",
@@ -25,91 +24,6 @@ let selectedRestaurant = null;
 let selectedCategory = null;
 
 const CART_KEY = "foodgo_cart";
-const DEMO_RESTAURANT_ID = "REST-101";
-
-
-// demo data
-
-async function loadDemoData() {
-    const response = await fetch("../databases/nosql/mock_data.json");
-
-    if (!response.ok) {
-        throw new Error("Unable to load demo data");
-    }
-
-    return response.json();
-}
-
-async function loadDemoOrders() {
-    const data = await loadDemoData();
-
-    const changes = JSON.parse(
-        localStorage.getItem("foodgo_demo_status") || "{}"
-    );
-
-    return data.orders.map(order => {
-
-        const restaurant = data.restaurants.find(
-            r => r.RestaurantID === order.RestaurantID
-        );
-
-        const customer = data.customers.find(
-            c => c.CustomerID === order.CustomerID
-        );
-
-        const driver = data.drivers.find(
-            d => d.DriverID === order.DriverID
-        );
-
-        const customerName = data.users.find(
-            u => u.UserID === customer?.UserID
-        )?.Username;
-
-        const driverName = data.users.find(
-            u => u.UserID === driver?.UserID
-        )?.Username;
-
-        return {
-            order_id: order.OrderID,
-            restaurant_id: order.RestaurantID,
-            driver_id: order.DriverID,
-            created_at: order.OrderTime,
-            status: changes[order.OrderID] ?? order.Status,
-            total: order.TotalAmount,
-            restaurant_name: restaurant?.Name ?? "—",
-            customer_name: customerName ?? "—",
-            pickup_address: restaurant?.Address ?? "",
-            delivery_address: order.DeliveryAddress,
-            customer: customerName,
-            restaurant: restaurant?.Name,
-            driver: driverName,
-
-            items: data.order_items
-                .filter(item => item.OrderID === order.OrderID)
-                .map(item => ({
-                    name: restaurant?.Menus?.find(
-                        product => product.ItemID === item.MenuItemID
-                    )?.Name ?? item.MenuItemID,
-
-                    quantity: item.Amount
-                }))
-        };
-    });
-}
-
-function saveDemoStatus(orderId, status) {
-    const changes = JSON.parse(
-        localStorage.getItem("foodgo_demo_status") || "{}"
-    );
-
-    changes[orderId] = status;
-
-    localStorage.setItem(
-        "foodgo_demo_status",
-        JSON.stringify(changes)
-    );
-}
-
 
 // api
 
@@ -131,7 +45,6 @@ function apiFetch(url, options = {}) {
         credentials: "include"
     });
 }
-
 
 // initialization
 
@@ -170,7 +83,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 });
 
-
 // customer
 
 async function loadRestaurants() {
@@ -179,13 +91,7 @@ async function loadRestaurants() {
 
     try {
 
-        const url = USE_MOCK_DATA
-            ? "../databases/nosql/mock_data.json"
-            : `${API_URL}/restaurants/${REGION_ID}`;
-
-        const response = USE_MOCK_DATA
-            ? await fetch(url)
-            : await apiFetch(url);
+        const response = await apiFetch(`${API_URL}/restaurants/${REGION_ID}`);
 
         if (!response.ok) {
             throw new Error("Unable to load restaurants");
@@ -196,21 +102,6 @@ async function loadRestaurants() {
         restaurants = data.restaurants.filter(
             restaurant => restaurant.RegionID === REGION_ID
         );
-
-        if (USE_MOCK_DATA) {
-
-            const savedMenu = localStorage.getItem(
-                "foodgoRestaurantMenu"
-            );
-
-            const restaurant = restaurants.find(
-                r => r.RestaurantID === DEMO_RESTAURANT_ID
-            );
-
-            if (savedMenu && restaurant) {
-                restaurant.Menus = JSON.parse(savedMenu);
-            }
-        }
 
         displayRestaurants();
 
@@ -432,7 +323,6 @@ function displayProducts() {
     });
 }
 
-
 // cart
 
 function getCart() {
@@ -653,40 +543,84 @@ function updateCartTotal() {
         cart.length === 0;
 }
 
-
 // checkout
 
-function checkout() {
+async function checkout() {
 
     const cart = getCart();
 
-    if (cart.length === 0) {
+    if (cart.length === 0) return;
+
+    const payment = document.querySelector(
+        'input[name="payment"]:checked'
+    );
+
+    if (!payment) {
+        alert("Please select a payment method.");
         return;
     }
 
-    const paymentMethod = document.querySelector(
-        'input[name="payment"]:checked'
-    ).value;
-
-    const order = {
-        regionId: REGION_ID,
-        items: cart,
-        paymentMethod: paymentMethod,
-
-        total: cart.reduce(
-            (sum, item) => sum + item.price * item.quantity,
-            0
-        )
+    const paymentMethods = {
+        card: "CARD",
+        paypal: "WALLET",
+        cash: "CASH"
     };
 
-    if (USE_MOCK_DATA) {
+    const paymentMethod = paymentMethods[payment.value];
 
-        console.log("Demo order:", order);
+    if (!paymentMethod) {
+        alert("Invalid payment method.");
+        return;
+    }
+
+    const deliveryAddress = prompt("Delivery address:");
+
+    if (!deliveryAddress || !deliveryAddress.trim()) return;
+
+    const order = {
+        restaurant_id: cart[0].restaurantId,
+        restaurant_region_id: REGION_ID,
+        delivery_address: deliveryAddress.trim(),
+        payment_method: paymentMethod,
+        items: cart.map(item => ({
+            menu_item_id: item.id,
+            quantity: item.quantity
+        }))
+    };
+
+    const payButton = document.getElementById("pay-button");
+
+    payButton.disabled = true;
+
+    try {
+
+        const response = await apiFetch(
+            `${API_URL}/orders`,
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(order)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to create order");
+        }
+
+        const data = await response.json();
+
+        if (!data.order_id || data.confirmed !== true) {
+            throw new Error("Order not confirmed");
+        }
 
         saveCart([]);
+
         displayCart();
 
         document.getElementById("cart-section").hidden = true;
+
         document.getElementById("payment-section").hidden = true;
 
         const confirmation = document.getElementById(
@@ -699,8 +633,6 @@ function checkout() {
         confirmation.querySelector("p").textContent =
             "We hope you enjoy your meal.";
 
-        document.getElementById("confirmation-note").hidden = false;
-
         confirmation.hidden = false;
 
         document.querySelectorAll(".cart-link")
@@ -708,18 +640,25 @@ function checkout() {
 
         document.querySelector(
             '.cart-link[href="#confirmation-section"]'
-        ).classList.add("active");
+        )?.classList.add("active");
 
         confirmation.scrollIntoView({
             behavior: "smooth"
         });
 
-    } else {
+    } catch (error) {
 
-        alert("Checkout API is not connected yet.");
+        console.error(error);
+
+        alert(
+            "Unable to confirm your order. Please check its status before trying again."
+        );
+
+    } finally {
+
+        payButton.disabled = getCart().length === 0;
     }
 }
-
 
 // restaurant
 
@@ -795,26 +734,17 @@ async function loadRestaurantOrders() {
 
     try {
 
-        if (USE_MOCK_DATA) {
+        const response = await apiFetch(
+            `${API_URL}/restaurants/${accountId("restaurant_id")}/orders`
+        );
 
-            restaurantOrders = (await loadDemoOrders()).filter(
-                order => order.restaurant_id === DEMO_RESTAURANT_ID
-            );
-
-        } else {
-
-            const response = await apiFetch(
-                `${API_URL}/restaurants/${accountId("restaurant_id")}/orders`
-            );
-
-            if (!response.ok) {
-                throw new Error("Unable to load orders");
-            }
-
-            const data = await response.json();
-
-            restaurantOrders = data.orders;
+        if (!response.ok) {
+            throw new Error("Unable to load orders");
         }
+
+        const data = await response.json();
+
+        restaurantOrders = data.orders;
 
         displayRestaurantOrders();
 
@@ -994,37 +924,29 @@ function createRestaurantAction(orderId, status, label, imageFile) {
     return button;
 }
 
-
 // update order status
 
 async function updateRestaurantOrderStatus(orderId, status) {
 
     try {
 
-        if (USE_MOCK_DATA) {
+        const response = await apiFetch(
+            `${API_URL}/orders/${encodeURIComponent(orderId)}/status`,
+            {
+                method: "PATCH",
 
-            saveDemoStatus(orderId, status);
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-        } else {
-
-            const response = await apiFetch(
-                `${API_URL}/orders/${orderId}/status`,
-                {
-                    method: "PATCH",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify({
-                        status: status
-                    })
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Unable to update order");
+                body: JSON.stringify({
+                    status: status
+                })
             }
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to update order");
         }
 
         await loadRestaurantOrders();
@@ -1053,7 +975,6 @@ function updateRestaurantOrderCounts() {
     });
 }
 
-
 // restaurant menu
 
 async function loadRestaurantMenu() {
@@ -1064,41 +985,17 @@ async function loadRestaurantMenu() {
 
     try {
 
-        if (USE_MOCK_DATA) {
+        const response = await apiFetch(
+            `${API_URL}/restaurants/${accountId("restaurant_id")}/menu`
+        );
 
-            const savedMenu = localStorage.getItem(
-                "foodgoRestaurantMenu"
-            );
-
-            if (savedMenu) {
-
-                restaurantMenu = JSON.parse(savedMenu);
-
-            } else {
-
-                const data = await loadDemoData();
-
-                const restaurant = data.restaurants.find(
-                    item => item.RestaurantID === DEMO_RESTAURANT_ID
-                );
-
-                restaurantMenu = restaurant?.Menus || [];
-            }
-
-        } else {
-
-            const response = await apiFetch(
-                `${API_URL}/restaurants/${accountId("restaurant_id")}/menu`
-            );
-
-            if (!response.ok) {
-                throw new Error("Unable to load menu");
-            }
-
-            const data = await response.json();
-
-            restaurantMenu = data.menu;
+        if (!response.ok) {
+            throw new Error("Unable to load menu");
         }
+
+        const data = await response.json();
+
+        restaurantMenu = data.menu;
 
         displayRestaurantMenu();
 
@@ -1202,7 +1099,6 @@ function displayRestaurantMenu() {
     });
 }
 
-
 // edit menu
 
 async function editRestaurantProduct(product = null) {
@@ -1268,42 +1164,23 @@ async function editRestaurantProduct(product = null) {
 
     try {
 
-        if (USE_MOCK_DATA) {
+        const url = product
+            ? `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${encodeURIComponent(product.ItemID)}`
+            : `${API_URL}/restaurants/${accountId("restaurant_id")}/menu`;
 
-            if (product) {
+        const response = await apiFetch(url, {
 
-                Object.assign(product, updatedProduct);
+            method: product ? "PATCH" : "POST",
 
-            } else {
+            headers: {
+                "Content-Type": "application/json"
+            },
 
-                restaurantMenu.push({
-                    ItemID: "ITEM-" + Date.now(),
-                    ...updatedProduct
-                });
-            }
+            body: JSON.stringify(updatedProduct)
+        });
 
-            saveRestaurantMockMenu();
-
-        } else {
-
-            const url = product
-                ? `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${product.ItemID}`
-                : `${API_URL}/restaurants/${accountId("restaurant_id")}/menu`;
-
-            const response = await apiFetch(url, {
-
-                method: product ? "PATCH" : "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify(updatedProduct)
-            });
-
-            if (!response.ok) {
-                throw new Error("Unable to save product");
-            }
+        if (!response.ok) {
+            throw new Error("Unable to save product");
         }
 
         await loadRestaurantMenu();
@@ -1321,26 +1198,15 @@ async function deleteRestaurantProduct(itemId) {
 
     try {
 
-        if (USE_MOCK_DATA) {
-
-            restaurantMenu = restaurantMenu.filter(
-                product => product.ItemID !== itemId
-            );
-
-            saveRestaurantMockMenu();
-
-        } else {
-
-            const response = await apiFetch(
-                `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${itemId}`,
-                {
-                    method: "DELETE"
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Unable to delete product");
+        const response = await apiFetch(
+            `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${encodeURIComponent(itemId)}`,
+            {
+                method: "DELETE"
             }
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to delete product");
         }
 
         await loadRestaurantMenu();
@@ -1352,15 +1218,6 @@ async function deleteRestaurantProduct(itemId) {
     }
 }
 
-function saveRestaurantMockMenu() {
-
-    localStorage.setItem(
-        "foodgoRestaurantMenu",
-        JSON.stringify(restaurantMenu)
-    );
-}
-
-
 // admin
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -1368,9 +1225,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!document.body.classList.contains("admin-page")) {
         return;
     }
-
-    document.getElementById("admin-demo-notice").hidden =
-        !USE_MOCK_DATA;
 
     loadAdminDashboard();
 
@@ -1388,33 +1242,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 });
 
-async function loadAdminDemoUsers() {
-
-    const data = await loadDemoData();
-
-    return data.users.map(user => ({
-        id: user.UserID,
-        name: user.Username,
-        role: user.Role
-    }));
-}
-
-async function loadAdminDemoDrivers() {
-
-    const data = await loadDemoData();
-
-    return data.drivers.map(driver => ({
-
-        id: driver.DriverID,
-
-        name: data.users.find(
-            user => user.UserID === driver.UserID
-        )?.Username,
-
-        status: driver.IsActive ? "Active" : "Inactive"
-    }));
-}
-
 async function adminFetch(endpoint) {
 
     const response = await apiFetch(
@@ -1431,14 +1258,6 @@ async function adminFetch(endpoint) {
     return response.json();
 }
 
-async function loadAdminMockRestaurants() {
-
-    const data = await loadDemoData();
-
-    return data.restaurants || [];
-}
-
-
 // dashboard
 
 async function loadAdminDashboard() {
@@ -1448,34 +1267,13 @@ async function loadAdminDashboard() {
 
     try {
 
-        if (USE_MOCK_DATA) {
+        const [statsData, ordersData] = await Promise.all([
+            adminFetch("/admin/statistics"),
+            adminFetch("/admin/orders?limit=10")
+        ]);
 
-            const data = await loadDemoData();
-            const allOrders = await loadDemoOrders();
-
-            statistics = {
-                customers: data.customers.length,
-                restaurants: data.restaurants.length,
-                drivers: data.drivers.length,
-                orders: allOrders.length
-            };
-
-            orders = allOrders
-                .sort((a, b) =>
-                    new Date(b.created_at) - new Date(a.created_at)
-                )
-                .slice(0, 10);
-
-        } else {
-
-            const [statsData, ordersData] = await Promise.all([
-                adminFetch("/admin/statistics"),
-                adminFetch("/admin/orders?limit=10")
-            ]);
-
-            statistics = statsData;
-            orders = ordersData.orders;
-        }
+        statistics = statsData;
+        orders = ordersData.orders;
 
         displayAdminStatistics(statistics);
 
@@ -1621,7 +1419,6 @@ function displayAdminOrders(orders, tbody) {
     });
 }
 
-
 // admin navigation
 
 async function showAdminSection(section) {
@@ -1664,9 +1461,7 @@ async function showAdminSection(section) {
 
             case "users":
 
-                data = USE_MOCK_DATA
-                    ? await loadAdminDemoUsers()
-                    : (await adminFetch("/admin/users")).users;
+                data = (await adminFetch("/admin/users")).users;
 
                 displayAdminTable(
                     content,
@@ -1683,10 +1478,7 @@ async function showAdminSection(section) {
 
             case "restaurants":
 
-                data = USE_MOCK_DATA
-                    ? await loadAdminMockRestaurants()
-                    : (await adminFetch("/admin/restaurants"))
-                        .restaurants;
+                data = (await adminFetch("/admin/restaurants")).restaurants;
 
                 displayAdminTable(
                     content,
@@ -1704,9 +1496,7 @@ async function showAdminSection(section) {
 
             case "drivers":
 
-                data = USE_MOCK_DATA
-                    ? await loadAdminDemoDrivers()
-                    : (await adminFetch("/admin/drivers")).drivers;
+                data = (await adminFetch("/admin/drivers")).drivers;
 
                 displayAdminTable(
                     content,
@@ -1723,9 +1513,7 @@ async function showAdminSection(section) {
 
             case "orders":
 
-                data = USE_MOCK_DATA
-                    ? await loadDemoOrders()
-                    : (await adminFetch("/admin/orders")).orders;
+                data = (await adminFetch("/admin/orders")).orders;
 
                 const tbody = createAdminTable(
                     content,
@@ -1744,14 +1532,6 @@ async function showAdminSection(section) {
                 break;
 
             case "databases":
-
-                if (USE_MOCK_DATA) {
-
-                    content.textContent =
-                        "Database status is unavailable in demo mode.";
-
-                    break;
-                }
 
                 data = (await adminFetch("/admin/databases"))
                     .databases;
@@ -1831,7 +1611,6 @@ function displayAdminTable(container, headers, rows) {
     });
 }
 
-
 // databases
 
 function displayAdminDatabases(container, databases) {
@@ -1863,12 +1642,9 @@ function displayAdminDatabases(container, databases) {
     });
 }
 
-
 // driver
 
 (() => {
-
-    const DEMO_DRIVER_ID = "DRV-002";
 
     let driverOrders = [];
     let selectedOrderId = null;
@@ -1878,9 +1654,6 @@ function displayAdminDatabases(container, databases) {
         if (!document.body.classList.contains("driver-page")) {
             return;
         }
-
-        document.getElementById("driver-demo-label").hidden =
-            !USE_MOCK_DATA;
 
         loadDriverOrders();
 
@@ -1909,26 +1682,17 @@ function displayAdminDatabases(container, databases) {
 
         try {
 
-            if (USE_MOCK_DATA) {
+            const response = await apiFetch(
+                `${API_URL}/drivers/${accountId("driver_id")}/orders`
+            );
 
-                driverOrders = (await loadDemoOrders()).filter(
-                    order => order.driver_id === DEMO_DRIVER_ID
-                );
-
-            } else {
-
-                const response = await apiFetch(
-                    `${API_URL}/drivers/${accountId("driver_id")}/orders`
-                );
-
-                if (!response.ok) {
-                    throw new Error("Unable to load orders");
-                }
-
-                const data = await response.json();
-
-                driverOrders = data.orders;
+            if (!response.ok) {
+                throw new Error("Unable to load orders");
             }
+
+            const data = await response.json();
+
+            driverOrders = data.orders;
 
             displayDriverOrders();
 
@@ -2099,7 +1863,6 @@ function displayAdminDatabases(container, databases) {
         return labels[status] || status;
     }
 
-
     // google maps
 
     function showDriverRoute(order) {
@@ -2201,37 +1964,29 @@ function displayAdminDatabases(container, databases) {
         ).showModal();
     }
 
-
     // update delivery status
 
     async function updateDriverOrderStatus(orderId, status) {
 
         try {
 
-            if (USE_MOCK_DATA) {
+            const response = await apiFetch(
+                `${API_URL}/orders/${encodeURIComponent(orderId)}/status`,
+                {
+                    method: "PATCH",
 
-                saveDemoStatus(orderId, status);
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
 
-            } else {
-
-                const response = await apiFetch(
-                    `${API_URL}/orders/${orderId}/status`,
-                    {
-                        method: "PATCH",
-
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-
-                        body: JSON.stringify({
-                            status: status
-                        })
-                    }
-                );
-
-                if (!response.ok) {
-                    throw new Error("Unable to update status");
+                    body: JSON.stringify({
+                        status: status
+                    })
                 }
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to update status");
             }
 
             await loadDriverOrders();
@@ -2244,7 +1999,6 @@ function displayAdminDatabases(container, databases) {
     }
 
 })();
-
 
 // login
 
@@ -2261,33 +2015,12 @@ document.addEventListener("DOMContentLoaded", () => {
         admin: "admin.html"
     };
 
-    Object.keys(rolePages).forEach(role => {
-
-        const button = document.getElementById(role);
-
-        button.hidden = !USE_MOCK_DATA;
-
-        button.addEventListener("click", () => {
-
-            if (USE_MOCK_DATA) {
-
-                window.location.href = rolePages[role];
-            }
-        });
-    });
-
     loginForm.addEventListener("submit", async event => {
 
         event.preventDefault();
 
         const username = document.getElementById("username").value;
         const password = document.getElementById("password").value;
-
-        if (USE_MOCK_DATA) {
-
-            alert("Demo mode: select a user role below.");
-            return;
-        }
 
         try {
 
