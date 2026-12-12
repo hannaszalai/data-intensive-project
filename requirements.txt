@@ -5,3 +5,4 @@ kafka-python-ng==2.2.3
 dnspython==2.6.1
 fastapi
 uvicorn
+psycopg2-binary
