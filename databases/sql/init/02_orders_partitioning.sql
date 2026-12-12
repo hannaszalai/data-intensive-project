@@ -7,7 +7,7 @@
 CREATE TABLE IF NOT EXISTS orders (
     order_id BIGINT GENERATED ALWAYS AS IDENTITY,
     customer_id BIGINT NOT NULL,
-    drivers_id BIGINT NULL,
+    driver_id BIGINT NULL,
     restaurant_id VARCHAR(64) NOT NULL,
     restaurant_region_id VARCHAR(20) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',

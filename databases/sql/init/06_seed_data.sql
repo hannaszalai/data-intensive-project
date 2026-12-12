@@ -184,7 +184,7 @@ BEGIN
         )
         VALUES (
             v_customer_id,
-            driver_id,
+            v_driver_id,
             v_restaurant_id,
             v_region,
             CASE

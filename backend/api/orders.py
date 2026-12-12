@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, status
 from backend.schemas.orders import OrderCreateRequest, OrderResponse, OrderStatusUpdate
+from backend.BL import orders as orders_bl
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
 
@@ -11,10 +12,19 @@ router = APIRouter(prefix="/orders", tags=["Orders"])
 )
 def create_order(payload: OrderCreateRequest):
     """Creates a new order, its items, and the initial payment record."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
-    )
+    try:
+        return orders_bl.create_order(payload)
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
+
 
 @router.patch("/{order_id}/status", response_model=OrderResponse)
 def update_order_status(
@@ -23,7 +33,19 @@ def update_order_status(
     region_id: str = Query(..., description="Restaurant region ID for partition lookup (e.g. FI-LPR)"),
 ):
     """Updates the status of an existing order."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
-    )
+    try:
+        return orders_bl.update_order_status(
+            order_id=order_id,
+            payload=payload,
+            region_id=region_id,
+        )
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc

@@ -1,8 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
 from typing import Literal
-from pydantic import BaseModel, Field
 
+from pydantic import BaseModel, ConfigDict, Field
 
 OrderStatus = Literal[
     "NEW",
@@ -30,14 +30,13 @@ PaymentStatus = Literal[
 
 
 class OrderItemCreate(BaseModel):
-    menu_item_id: str
-    name: str
-    unit_price: Decimal = Field(..., gt=0)
-    quantity: int = Field(..., ge=1)
+    menu_item_id: str = Field(..., min_length=1, max_length=64)
+    amount: int = Field(..., ge=1)
+    unit_price: Decimal = Field(..., gt=0, max_digits=10, decimal_places=2)
 
 
 class OrderCreateRequest(BaseModel):
-    customer_id: int
+    customer_id: int = Field(..., gt=0)
     restaurant_id: str = Field(..., min_length=1, max_length=64)
     restaurant_region_id: str = Field(..., min_length=1, max_length=20)
     delivery_address: str = Field(..., min_length=3)
@@ -47,22 +46,30 @@ class OrderCreateRequest(BaseModel):
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
+    driver_id: int | None = Field(default=None, gt=0)
 
 
 class OrderItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    order_id: int
+    restaurant_region_id: str
+    line_no: int
     menu_item_id: str
-    name: str
+    amount: int
     unit_price: Decimal
-    quantity: int
 
 
 class OrderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     order_id: int
     customer_id: int
+    driver_id: int | None = None
     restaurant_id: str
     restaurant_region_id: str
-    status: OrderStatus
-    total_amount: Decimal = Field(..., ge=0)
+    status: OrderStatus = "PENDING"
+    total_amount: Decimal = Field(..., ge=0, max_digits=12, decimal_places=2)
     delivery_address: str
     created_at: datetime
-    items: list[OrderItemResponse] = []
+    items: list[OrderItemResponse] = Field(default_factory=list)
