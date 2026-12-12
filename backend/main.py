@@ -3,6 +3,7 @@ import time
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.api import auth, restaurants, orders, drivers, admin
 from databases.nosql import mongo_database
 from databases.nosql import init_nosql_data
 
@@ -21,6 +22,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
+app.include_router(drivers.router)
+app.include_router(admin.router)
+app.include_router(restaurants.router)
+app.include_router(orders.router)
 # TODO remove retry loop
 @app.on_event("startup")
 def startup_event():
