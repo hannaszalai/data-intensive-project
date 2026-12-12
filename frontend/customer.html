@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Customer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="customer-page">
+
+    <!-- sidebar -->
+
+    <aside class="customer-sidebar">
+
+        <img src="images/logo.png" alt="FoodGo" class="sidebar-logo">
+
+        <nav class="sidebar-menu">
+
+            <button class="sidebar-link active" id="home-button">
+                <img src="images/customer/home.png" alt="">
+                Home
+            </button>
+
+            <button class="sidebar-link" id="restaurants-button">
+                <img src="images/customer/restaurants.png" alt="">
+                Restaurants
+            </button>
+
+            <a href="cart.html" class="sidebar-link">
+                <img src="images/cart/cart.png" alt="">
+                <span>Cart (<span id="cart-count">0</span>)</span>
+            </a>
+
+            <button class="sidebar-link" disabled>
+                <img src="images/customer/orders.png" alt="">
+                Orders
+            </button>
+
+            <button class="sidebar-link" disabled>
+                <img src="images/customer/profile.png" alt="">
+                Profile
+            </button>
+
+        </nav>
+
+    </aside>
+
+    <main class="customer-content">
+
+        <!-- banner -->
+
+        <section class="customer-banner">
+
+            <div class="banner-text">
+
+                <h1>Delicious food<br>delivered to you</h1>
+
+                <a href="#customer-menu" class="order-now-button">
+                    <img src="images/customer/ordernow.png"
+                         alt="Order Now">
+                </a>
+
+            </div>
+
+            <img src="images/customer/hamburguerbig.png"
+                 alt="Hamburger" class="banner-burger">
+
+        </section>
+
+        <!-- restaurants -->
+
+        <section class="popular-restaurants">
+
+            <h2 class="customer-title">Restaurants</h2>
+
+            <div class="restaurant-list" id="restaurant-list">
+                <p>Loading restaurants...</p>
+            </div>
+
+        </section>
+
+        <!-- menu -->
+
+        <section id="customer-menu">
+
+            <h2 class="customer-title" id="menu-title">Menu</h2>
+
+            <div class="menu-categories" id="menu-categories">
+            </div>
+
+            <div class="product-list" id="product-list">
+                <p>Select a restaurant to view its menu.</p>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

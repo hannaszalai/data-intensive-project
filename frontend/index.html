@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="login-container">
+
+        <img src="images/logo.png" alt="FoodGo" class="logo">
+
+        <h1>Sign in</h1>
+        <p class="subtitle">Access your account to continue</p>
+
+        <!-- login -->
+
+        <form id="login-form">
+
+            <div class="input-container">
+                <img src="images/email.png" alt="" class="input-icon">
+                <input type="text" id="username"
+                    placeholder="Email or username"
+                    aria-label="Email or username"
+                    autocomplete="username" required>
+            </div>
+
+            <div class="input-container">
+                <img src="images/lock.png" alt="" class="input-icon">
+                <input type="password" id="password"
+                    placeholder="Password"
+                    aria-label="Password"
+                    autocomplete="current-password" required>
+            </div>
+
+            <button type="submit" class="signin-button">
+                <img src="images/signin.png" alt="Sign in">
+            </button>
+
+        </form>
+
+        <a href="#" class="forgot-password">
+            Forgot your password?
+        </a>
+
+        <div class="separator">
+            <span>or</span>
+        </div>
+
+        <!-- user roles -->
+
+        <div class="role-container">
+
+            <button type="button" class="role-button" id="customer">
+                <img src="images/customer.png" alt="Customer">
+            </button>
+
+            <button type="button" class="role-button" id="restaurant">
+                <img src="images/restaurant.png" alt="Restaurant">
+            </button>
+
+            <button type="button" class="role-button" id="driver">
+                <img src="images/driver.png" alt="Driver">
+            </button>
+
+            <button type="button" class="role-button" id="admin">
+                <img src="images/admin.png" alt="Administrator">
+            </button>
+
+        </div>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

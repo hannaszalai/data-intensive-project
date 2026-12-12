@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Administrator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="admin-page">
+
+    <!-- sidebar -->
+
+    <aside class="admin-sidebar">
+
+        <img src="images/logo.png" alt="FoodGo" class="admin-logo">
+
+        <nav class="admin-navigation">
+
+            <button class="admin-link active" data-section="dashboard">
+                <img src="images/admin/dashboard.png" alt="">
+                Dashboard
+            </button>
+
+            <button class="admin-link" data-section="users">
+                <img src="images/admin/users.png" alt="">
+                Users
+            </button>
+
+            <button class="admin-link" data-section="restaurants">
+                <img src="images/admin/restaurants.png" alt="">
+                Restaurants
+            </button>
+
+            <button class="admin-link" data-section="drivers">
+                <img src="images/admin/drivers.png" alt="">
+                Drivers
+            </button>
+
+            <button class="admin-link" data-section="orders">
+                <img src="images/admin/orders.png" alt="">
+                Orders
+            </button>
+
+            <button class="admin-link" data-section="databases">
+                <img src="images/admin/databases.png" alt="">
+                Databases
+            </button>
+
+            <button class="admin-link" data-section="settings" disabled>
+                <img src="images/admin/settings.png" alt="">
+                Settings
+            </button>
+
+        </nav>
+
+    </aside>
+
+    <main class="admin-content">
+
+        <p id="admin-demo-notice" hidden>
+            Demo data
+        </p>
+
+        <!-- dashboard -->
+
+        <section id="admin-dashboard-section">
+
+            <h1 class="admin-title">Platform Overview</h1>
+
+            <div class="admin-statistics">
+
+                <article class="admin-stat-card">
+
+                    <h2>Customers</h2>
+
+                    <div class="admin-stat-icon">
+                        <img src="images/admin/users.png" alt="">
+                    </div>
+
+                    <strong id="admin-customers-count">—</strong>
+
+                    <div class="admin-growth" hidden>
+                        <img src="images/admin/arrow.png" alt="">
+                        <span id="admin-customers-growth"></span>
+                    </div>
+
+                </article>
+
+                <article class="admin-stat-card">
+
+                    <h2>Restaurants</h2>
+
+                    <div class="admin-stat-icon">
+                        <img src="images/admin/restaurants.png" alt="">
+                    </div>
+
+                    <strong id="admin-restaurants-count">—</strong>
+
+                    <div class="admin-growth" hidden>
+                        <img src="images/admin/arrow.png" alt="">
+                        <span id="admin-restaurants-growth"></span>
+                    </div>
+
+                </article>
+
+                <article class="admin-stat-card">
+
+                    <h2>Drivers</h2>
+
+                    <div class="admin-stat-icon">
+                        <img src="images/admin/drivers.png" alt="">
+                    </div>
+
+                    <strong id="admin-drivers-count">—</strong>
+
+                    <div class="admin-growth" hidden>
+                        <img src="images/admin/arrow.png" alt="">
+                        <span id="admin-drivers-growth"></span>
+                    </div>
+
+                </article>
+
+                <article class="admin-stat-card">
+
+                    <h2>Orders</h2>
+
+                    <div class="admin-stat-icon">
+                        <img src="images/admin/orders.png" alt="">
+                    </div>
+
+                    <strong id="admin-orders-count">—</strong>
+
+                    <div class="admin-growth" hidden>
+                        <img src="images/admin/arrow.png" alt="">
+                        <span id="admin-orders-growth"></span>
+                    </div>
+
+                </article>
+
+            </div>
+
+            <!-- recent orders -->
+
+            <h2 class="admin-title">Recent Orders</h2>
+
+            <div class="admin-table-container">
+
+                <table class="admin-table">
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Customer</th>
+                            <th>Restaurant</th>
+                            <th>Driver</th>
+                            <th>Status</th>
+                            <th>Total</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="admin-recent-orders"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- administration sections -->
+
+        <section id="admin-details-section" hidden>
+
+            <h1 class="admin-title" id="admin-section-title"></h1>
+
+            <div id="admin-section-content"></div>
+
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+</html>
