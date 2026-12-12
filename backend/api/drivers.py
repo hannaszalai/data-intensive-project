@@ -1,6 +1,8 @@
 from fastapi import APIRouter, HTTPException, Query, status
 from backend.schemas.drivers import DriverOrderResponse
 
+from backend.BL import drivers as drivers_bl
+
 router = APIRouter(prefix="/drivers", tags=["Driver"])
 
 
@@ -13,7 +15,18 @@ def get_driver_orders(
     ),
 ):
     """Returns assigned orders for a driver including customer details, pickup and delivery addresses."""
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Not implemented yet",
-    )
+    try:
+        return drivers_bl.get_driver_orders(
+            driver_id=driver_id,
+            region_id=region_id,
+        )
+    except LookupError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
