@@ -245,3 +245,8 @@ def add_menu_item(restaurant_id: str, region_id: str, new_item: dict) -> bool:
     r.delete(f"cache:menu:{region_id}:{restaurant_id}")
     r.delete(f"cache:region:{region_id}")
     return True
+
+def count_restaurants(use_replica: bool = True) -> int:
+    """Returns the total number of restaurant documents in MongoDB."""
+    client = _get_mongo_client(use_replica=use_replica)
+    return client[DB_NAME].restaurants.count_documents({})

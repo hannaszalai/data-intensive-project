@@ -52,18 +52,3 @@ def test_endpoint():
         "message": "Hi, FastAPI backend is running successfully.",
         "status": "ok",
     }
-
-@app.get("/restaurants/{region_id}")
-def get_restaurants(region_id: str, use_replica: bool = True):
-    try:
-        restaurants = mongo_database.get_restaurants_by_region(
-            region_id=region_id,
-            use_replica=use_replica
-        )
-        return {
-            "region_id": region_id,
-            "count": len(restaurants),
-            "restaurants": restaurants,
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
