@@ -6,6 +6,7 @@
 --
 -- Creates:
 --   120 demo customers
+--   10 demo drivers
 --   300 regional orders
 --   600 order items
 --   300 mock payments
@@ -15,7 +16,7 @@
 --   FI-HEL: Helsinki
 --
 -- Prerequisites:
---   users, customers, orders, order_items,
+--   users, customers, drivers, orders, order_items,
 --   payments and regional partitions must exist.
 --
 -- Note:
@@ -63,6 +64,48 @@ WHERE u.username ~ '^demo_customer_[0-9]+$'
       BETWEEN 1 AND 120
 ON CONFLICT (customer_id) DO NOTHING;
 
+-- ===================================================== 
+-- 1B. GENERATE DRIVERS                                  
+-- ===================================================== 
+
+INSERT INTO users (                                      
+    username,                                            
+    email,                                               
+    phone_number,                                        
+    password_hash,                                       
+    role                                                 
+)                                                        
+SELECT                                                   
+    'demo_driver_' || n,                                 
+    'driver' || n || '@foodgo.test',                     
+    '+358450' || LPAD(n::TEXT, 6, '0'),                  
+    'DEMO_ONLY_NOT_A_PASSWORD_HASH',                     
+    'DRIVER'                                             
+FROM generate_series(1, 10) AS n                         
+ON CONFLICT (username) DO NOTHING;                       
+
+
+INSERT INTO drivers (                                    
+    driver_id,                                           
+    transport_type,                                      
+    is_available                                         
+)                                                        
+SELECT                                                   
+    u.user_id,                                           
+    CASE                                                 
+        WHEN split_part(u.username, '_', 3)::INT % 3 = 0 
+        THEN 'BICYCLE'                                   
+        WHEN split_part(u.username, '_', 3)::INT % 3 = 1 
+        THEN 'CAR'                                       
+        ELSE 'SCOOTER'                                   
+    END,                                                 
+    TRUE                                                 
+FROM users u                                             
+WHERE u.username ~ '^demo_driver_[0-9]+$'                
+  AND split_part(u.username, '_', 3)::INT                
+      BETWEEN 1 AND 10                                   
+ON CONFLICT (driver_id) DO NOTHING;                      
+
 
 -- =====================================================
 -- 2. GENERATE REGIONAL ORDERS AND ORDER ITEMS
@@ -72,6 +115,7 @@ DO $$
 DECLARE
     i INTEGER;
     v_customer_id BIGINT;
+    v_driver_id BIGINT;
     v_order_id BIGINT;
     v_region VARCHAR(20);
     v_restaurant_id VARCHAR(64);
@@ -114,9 +158,24 @@ BEGIN
             'demo_customer_' ||
             (((i - 1) % 120) + 1);
 
+        -- Assign a driver for ON_THE_WAY and DELIVERED orders
+        IF i % 5 IN (0, 4) THEN
+            SELECT d.driver_id
+            INTO STRICT v_driver_id
+            FROM drivers d
+            JOIN users u
+              ON u.user_id = d.driver_id
+            WHERE u.username =
+                'demo_driver_' ||
+                (((i - 1) % 10) + 1);
+        ELSE
+            v_driver_id := NULL; 
+        END IF;                                              
+
         -- Create the order
         INSERT INTO orders (
             customer_id,
+            driver_id,
             restaurant_id,
             restaurant_region_id,
             status,
@@ -125,6 +184,7 @@ BEGIN
         )
         VALUES (
             v_customer_id,
+            v_driver_id,
             v_restaurant_id,
             v_region,
             CASE
@@ -222,6 +282,11 @@ COMMIT;
 
 SELECT 'Customers' AS entity, COUNT(*) AS total
 FROM customers
+
+UNION ALL
+
+SELECT 'Drivers', COUNT(*)
+FROM drivers
 
 UNION ALL
 

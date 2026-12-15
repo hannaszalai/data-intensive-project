@@ -3,6 +3,7 @@ import time
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.api import auth, restaurants, orders, drivers, admin
 from databases.nosql import mongo_database
 from databases.nosql import init_nosql_data
 
@@ -21,6 +22,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router)
+app.include_router(drivers.router)
+app.include_router(admin.router)
+app.include_router(restaurants.router)
+app.include_router(orders.router)
 # TODO remove retry loop
 @app.on_event("startup")
 def startup_event():
@@ -46,18 +52,3 @@ def test_endpoint():
         "message": "Hi, FastAPI backend is running successfully.",
         "status": "ok",
     }
-
-@app.get("/restaurants/{region_id}")
-def get_restaurants(region_id: str, use_replica: bool = True):
-    try:
-        restaurants = mongo_database.get_restaurants_by_region(
-            region_id=region_id,
-            use_replica=use_replica
-        )
-        return {
-            "region_id": region_id,
-            "count": len(restaurants),
-            "restaurants": restaurants,
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))

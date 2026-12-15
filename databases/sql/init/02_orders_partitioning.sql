@@ -7,6 +7,7 @@
 CREATE TABLE IF NOT EXISTS orders (
     order_id BIGINT GENERATED ALWAYS AS IDENTITY,
     customer_id BIGINT NOT NULL,
+    driver_id BIGINT NULL,
     restaurant_id VARCHAR(64) NOT NULL,
     restaurant_region_id VARCHAR(20) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
@@ -19,6 +20,10 @@ CREATE TABLE IF NOT EXISTS orders (
     CONSTRAINT fk_orders_customer
         FOREIGN KEY (customer_id)
         REFERENCES customers(customer_id),
+    
+    CONSTRAINT fk_orders_driver
+        FOREIGN KEY (driver_id)
+        REFERENCES drivers(driver_id),
 
     CONSTRAINT chk_orders_total_amount
         CHECK (total_amount >= 0),

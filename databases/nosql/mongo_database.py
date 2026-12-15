@@ -245,3 +245,45 @@ def add_menu_item(restaurant_id: str, region_id: str, new_item: dict) -> bool:
     r.delete(f"cache:menu:{region_id}:{restaurant_id}")
     r.delete(f"cache:region:{region_id}")
     return True
+
+def count_restaurants(use_replica: bool = True) -> int:
+    """Returns the total number of restaurant documents in MongoDB."""
+    client = _get_mongo_client(use_replica=use_replica)
+    return client[DB_NAME].restaurants.count_documents({})
+
+def delete_menu_item(restaurant_id: str, region_id: str, item_id: str) -> bool:
+    """Removes a menu item from a restaurant's Menus array on MongoDB primary.
+
+    Increments the restaurant's version field by 1 and invalidates the
+    corresponding Redis cache keys on success.
+
+    Parameters:
+        restaurant_id (str): Restaurant identifier.
+        region_id (str): Region identifier.
+        item_id (str): ItemID of the menu item to remove.
+
+    Returns:
+        bool: True if the menu item was found and removed, False otherwise.
+    """
+    client = _get_mongo_client()
+    db = client[DB_NAME]
+
+    result = db.restaurants.update_one(
+        {
+            "RestaurantID": restaurant_id,
+            "RegionID": region_id,
+            "Menus.ItemID": item_id,
+        },
+        {
+            "$pull": {"Menus": {"ItemID": item_id}},
+            "$inc": {"version": 1},
+        },
+    )
+
+    if result.modified_count == 0:
+        return False
+
+    r = redis_db._get_redis()
+    r.delete(f"cache:menu:{region_id}:{restaurant_id}")
+    r.delete(f"cache:region:{region_id}")
+    return True
