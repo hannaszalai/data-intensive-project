@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Driver</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="driver-page">
+
+    <!-- sidebar -->
+
+    <aside class="driver-sidebar">
+
+        <img src="images/logo.png"
+             class="driver-logo" alt="FoodGo">
+
+        <nav class="driver-navigation">
+
+            <button class="driver-link active"
+                    id="driver-orders-button">
+                <img src="images/driver/list.png" alt="">
+                Orders
+            </button>
+
+            <button class="driver-link"
+                    id="driver-map-button">
+                <img src="images/driver/map.png" alt="">
+                Map
+            </button>
+
+            <button class="driver-link" disabled>
+                <img src="images/driver/money.png" alt="">
+                Earnings
+            </button>
+
+            <button class="driver-link" disabled>
+                <img src="images/driver/icon.png" alt="">
+                Profile
+            </button>
+
+        </nav>
+
+    </aside>
+
+    <main class="driver-content">
+
+        <!-- assigned orders -->
+
+        <section class="driver-orders-section">
+
+            <h1>Assigned Orders</h1>
+
+            <div id="driver-orders-list">
+                Loading orders...
+            </div>
+
+        </section>
+
+        <!-- google maps -->
+
+        <section class="driver-map-section"
+                 id="driver-map-section">
+
+            <h2>Delivery Route</h2>
+
+            <div id="driver-map-placeholder">
+
+                <img src="images/driver/map.png"
+                     alt="Map">
+
+                <p>Select an order to view its route.</p>
+
+            </div>
+
+            <iframe id="driver-map-frame"
+                    title="Delivery location"
+                    loading="lazy"
+                    hidden>
+            </iframe>
+
+            <div id="driver-route-info" hidden>
+
+                <h3>Pickup address</h3>
+                <p id="driver-pickup-address"></p>
+
+                <h3>Delivery address</h3>
+                <p id="driver-delivery-address"></p>
+
+                <a id="driver-navigation-button"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Start Navigation
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- order details -->
+
+    <dialog id="driver-details-dialog">
+
+        <h2>Order Details</h2>
+
+        <div id="driver-details-content"></div>
+
+        <form method="dialog">
+            <button class="driver-green-button">
+                Close
+            </button>
+        </form>
+
+    </dialog>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

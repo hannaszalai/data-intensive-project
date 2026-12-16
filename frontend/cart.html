@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Shopping Cart</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="cart-page">
+
+    <!-- sidebar -->
+
+    <aside class="cart-sidebar">
+
+        <img src="images/logo.png"
+             alt="FoodGo"
+             class="cart-logo">
+
+        <nav class="cart-navigation">
+
+            <a href="#cart-section" class="cart-link active">
+                <img src="images/cart/cart.png" alt="">
+                <span>Cart</span>
+            </a>
+
+            <a href="#payment-section" class="cart-link">
+                <img src="images/cart/payment.png" alt="">
+                <span>Payment</span>
+            </a>
+
+            <a href="#confirmation-section" class="cart-link">
+                <img src="images/cart/confirmation.png" alt="">
+                <span>Confirmation</span>
+            </a>
+
+        </nav>
+
+    </aside>
+
+    <main class="cart-content">
+
+        <!-- cart -->
+
+        <section id="cart-section">
+
+            <h1 class="cart-title">Your order</h1>
+
+            <div id="cart-items" class="cart-items">
+                <p>Your cart is empty.</p>
+            </div>
+
+            <div class="cart-total">
+                <span>Total</span>
+                <span id="cart-total">0.00€</span>
+            </div>
+
+            <a href="customer.html" class="continue-shopping">
+                Continue shopping
+            </a>
+
+        </section>
+
+        <!-- payment -->
+
+        <section id="payment-section">
+
+            <h2 class="cart-title">Payment Method</h2>
+
+            <div class="payment-methods">
+
+                <label class="payment-option">
+
+                    <input type="radio"
+                           name="payment"
+                           value="card"
+                           checked>
+
+                    <img src="images/cart/card.png" alt="">
+
+                    <span>Credit/Debit Card</span>
+
+                </label>
+
+                <label class="payment-option">
+
+                    <input type="radio"
+                           name="payment"
+                           value="paypal">
+
+                    <img src="images/cart/paypal.png" alt="">
+
+                    <span>PayPal</span>
+
+                </label>
+
+                <label class="payment-option">
+
+                    <input type="radio"
+                           name="payment"
+                           value="cash">
+
+                    <img src="images/cart/cash.png" alt="">
+
+                    <span>Cash on Delivery</span>
+
+                </label>
+
+            </div>
+
+            <button id="pay-button" class="pay-button" disabled>
+
+                <img src="images/cart/lockwhite.png" alt="">
+
+                <span id="pay-button-text">Pay 0.00€</span>
+
+            </button>
+
+        </section>
+
+        <!-- confirmation -->
+
+        <section id="confirmation-section" hidden>
+
+            <div class="confirmation-icon">
+
+                <img src="images/cart/confirmation.png"
+                     alt="Confirmation">
+
+            </div>
+
+            <h2>Thank you for your order!</h2>
+
+            <p>We hope you enjoy your meal.</p>
+
+            <a href="customer.html" class="confirmation-button">
+                Back to Home
+            </a>
+
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+
+</html>

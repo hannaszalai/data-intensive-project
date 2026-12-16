@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Restaurant</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="restaurant-page">
+
+    <!-- sidebar -->
+
+    <aside class="restaurant-sidebar">
+
+        <img src="images/logo.png"
+             alt="FoodGo"
+             class="restaurant-logo">
+
+        <nav class="restaurant-navigation">
+
+            <button class="restaurant-link active" id="restaurant-orders-button">
+                <img src="images/customer/orders.png" alt="">
+                <span>Orders</span>
+            </button>
+
+            <button class="restaurant-link" id="restaurant-menu-button">
+                <img src="images/restaurant/menu.png" alt="">
+                <span>Menu</span>
+            </button>
+
+            <button class="restaurant-link" disabled>
+                <img src="images/restaurant/statistics.png" alt="">
+                <span>Statistics</span>
+            </button>
+
+            <button class="restaurant-link" disabled>
+                <img src="images/customer/profile.png" alt="">
+                <span>Profile</span>
+            </button>
+
+        </nav>
+
+    </aside>
+
+    <main class="restaurant-content">
+
+        <!-- orders -->
+
+        <section id="restaurant-orders-section">
+
+            <h1 class="restaurant-title">Incoming Orders</h1>
+
+            <div class="order-filters">
+
+                <button class="order-filter active" data-status="new">
+                    New (<span id="new-count">0</span>)
+                </button>
+
+                <button class="order-filter" data-status="preparing">
+                    Preparing (<span id="preparing-count">0</span>)
+                </button>
+
+                <button class="order-filter" data-status="ready">
+                    Ready (<span id="ready-count">0</span>)
+                </button>
+
+                <button class="order-filter" data-status="completed">
+                    Completed
+                </button>
+
+            </div>
+
+            <div id="restaurant-orders-list" class="restaurant-orders-list">
+
+                <p>No orders available.</p>
+
+            </div>
+
+        </section>
+
+        <!-- menu -->
+
+        <section id="restaurant-menu-section" hidden>
+
+            <h1 class="restaurant-title">Manage Menu</h1>
+
+            <button id="add-menu-item" class="add-menu-item">
+                + Add product
+            </button>
+
+            <div id="restaurant-menu-list" class="restaurant-menu-list">
+
+                <p>No products available.</p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+
+</body>
+
+</html>
