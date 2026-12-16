@@ -1,10 +1,15 @@
-from databases.nosql import mongo_database, redis_database, kafka_database
+from databases.nosql import mongo_database, redis_database, kafka_database, serialization
 from kafka.admin import KafkaAdminClient
 from databases.sql.connection import get_connection
-from databases.sql import orders_repo
+from databases.sql import orders_repo, users_repo, drivers_repo
+
 
 def get_admin_statistics():
-    """Returns total counts of customers, restaurants, drivers and orders."""
+    """Returns total counts of customers, restaurants, drivers and orders.
+
+    Input: None
+    Output: dict with counts for customers, restaurants, drivers, and orders.
+    """
     sql_counts = orders_repo.get_admin_sql_counts(use_replica=True)
     restaurant_counts = mongo_database.count_restaurants(use_replica=True)
     stats = {
@@ -15,13 +20,21 @@ def get_admin_statistics():
     }
     return stats
 
+
 def get_admin_orders(limit: int | None = None, region_id: str | None = None):
-    """Returns all orders or the most recent N orders when limit is provided."""
+    """Returns all orders or the most recent N orders when limit is provided.
+
+    Input:
+        limit (int | None): Optional max number of orders.
+        region_id (str | None): Optional region ID filter.
+    Output:
+        list[dict]: Order dictionaries enriched with restaurant_name.
+    """
     orders = orders_repo.get_admin_orders(
-        limit=limit, 
-        region_id=region_id, 
-        use_replica=True
-        )
+        limit=limit,
+        region_id=region_id,
+        use_replica=True,
+    )
 
     restaurant_cache: dict[tuple[str, str], dict] = {}
     for order in orders:
@@ -29,10 +42,41 @@ def get_admin_orders(limit: int | None = None, region_id: str | None = None):
         if key not in restaurant_cache:
             restaurant_cache[key] = mongo_database.get_restaurant_menu(
                 restaurant_id=order["restaurant_id"],
-                region_id=order["restaurant_region_id"]
+                region_id=order["restaurant_region_id"],
             )
         order["restaurant_name"] = restaurant_cache[key].get("Name")
     return orders
+
+
+def get_admin_users() -> list[dict]:
+    """Returns all registered users from PostgreSQL.
+
+    Input: None
+    Output: list[dict] of user records without passwords.
+    """
+    return users_repo.get_users(limit=1000, use_replica=True)
+
+
+def get_admin_restaurants() -> list[dict]:
+    """Returns all restaurants across all regions from MongoDB.
+
+    Input: None
+    Output: list[dict] of restaurant documents.
+    """
+    client = mongo_database._get_mongo_client(use_replica=True)
+    db = client[mongo_database.DB_NAME]
+    cursor = db.restaurants.find({}, {"_id": 0})
+    return [serialization._make_serializable(doc) for doc in cursor]
+
+
+def get_admin_drivers() -> list[dict]:
+    """Returns all delivery drivers joined with user profile data.
+
+    Input: None
+    Output: list[dict] of driver records.
+    """
+    return drivers_repo.get_all_drivers(use_replica=True)
+
 
 def _check_postgres(name: str, use_replica: bool) -> dict:
     try:
@@ -116,7 +160,11 @@ def _check_kafka() -> dict:
 
 
 def get_admin_databases() -> dict:
-    """Returns connection and health status of PostgreSQL, MongoDB, Redis and Kafka."""
+    """Returns connection and health status of PostgreSQL, MongoDB, Redis and Kafka.
+
+    Input: None
+    Output: dict containing list of database health status dictionaries.
+    """
     return {
         "databases": [
             _check_postgres("PostgreSQL Primary", use_replica=False),
