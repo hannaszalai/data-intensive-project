@@ -1,9 +1,19 @@
 from fastapi import APIRouter, HTTPException, status
+import bcrypt
 from backend.schemas.auth import LoginRequest, LoginResponse, UserResponse
 from databases.sql import users_repo
 
 router = APIRouter(tags=["Auth & Users"])
 
+def verify_password(plain_password: str, password_hash: str) -> bool:
+    """checks if the provided plain password matches the hashed password."""
+    try:
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8"),
+            password_hash.encode("utf-8"),
+        )
+    except ValueError:
+        return False
 
 @router.post("/login", response_model=LoginResponse)
 def login(payload: LoginRequest) -> LoginResponse:
@@ -20,6 +30,8 @@ def login(payload: LoginRequest) -> LoginResponse:
         include_password=True,
         use_replica=True,
     )
+    print("DEBUG LOGIN:", bool(user), repr(user.get("password_hash") if user else None), flush=True)
+
 
     if not user:
         raise HTTPException(
@@ -28,9 +40,7 @@ def login(payload: LoginRequest) -> LoginResponse:
         )
 
     stored_password = user.get("password_hash", "")
-    # Allow seeded demo accounts (DEMO_ONLY_NOT_A_PASSWORD_HASH) or exact password match
-    is_demo_account = stored_password == "DEMO_ONLY_NOT_A_PASSWORD_HASH"
-    if not is_demo_account and stored_password != payload.password:
+    if not verify_password(payload.password, stored_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -38,6 +48,7 @@ def login(payload: LoginRequest) -> LoginResponse:
 
     user_data = UserResponse(
         user_id=user["user_id"],
+        driver_id=user["user_id"] if user["role"] == "DRIVER" else None,
         username=user["username"],
         email=user["email"],
         phone_number=user.get("phone_number"),

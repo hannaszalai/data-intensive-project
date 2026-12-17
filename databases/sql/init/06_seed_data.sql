@@ -25,11 +25,15 @@
 -- =====================================================
 
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- =====================================================
 -- 1. GENERATE CUSTOMERS
 -- =====================================================
 
+WITH hashed AS (
+    SELECT crypt('DEMO_ONLY_NOT_A_PASSWORD_HASH', gen_salt('bf')) AS pwd
+)
 INSERT INTO users (
     username,
     email,
@@ -41,10 +45,11 @@ SELECT
     'demo_customer_' || n,
     'customer' || n || '@foodgo.test',
     '+358400' || LPAD(n::TEXT, 6, '0'),
-    'DEMO_ONLY_NOT_A_PASSWORD_HASH',
+    hashed.pwd,
     'CUSTOMER'
-FROM generate_series(1, 120) AS n
-ON CONFLICT (username) DO NOTHING;
+FROM generate_series(1, 120) AS n, hashed
+ON CONFLICT (username) DO UPDATE
+SET password_hash = EXCLUDED.password_hash;
 
 
 INSERT INTO customers (
@@ -68,21 +73,25 @@ ON CONFLICT (customer_id) DO NOTHING;
 -- 1B. GENERATE DRIVERS                                  
 -- ===================================================== 
 
-INSERT INTO users (                                      
-    username,                                            
-    email,                                               
-    phone_number,                                        
-    password_hash,                                       
-    role                                                 
-)                                                        
-SELECT                                                   
-    'demo_driver_' || n,                                 
-    'driver' || n || '@foodgo.test',                     
-    '+358450' || LPAD(n::TEXT, 6, '0'),                  
-    'DEMO_ONLY_NOT_A_PASSWORD_HASH',                     
-    'DRIVER'                                             
-FROM generate_series(1, 10) AS n                         
-ON CONFLICT (username) DO NOTHING;                       
+WITH hashed AS (
+    SELECT crypt('DEMO_ONLY_NOT_A_PASSWORD_HASH', gen_salt('bf')) AS pwd
+)
+INSERT INTO users (
+    username,
+    email,
+    phone_number,
+    password_hash,
+    role
+)
+SELECT
+    'demo_driver_' || n,
+    'driver' || n || '@foodgo.test',
+    '+358450' || LPAD(n::TEXT, 6, '0'),
+    hashed.pwd,
+    'DRIVER'
+FROM generate_series(1, 10) AS n, hashed
+ON CONFLICT (username) DO UPDATE
+SET password_hash = EXCLUDED.password_hash;                       
 
 
 INSERT INTO drivers (                                    

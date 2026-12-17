@@ -18,6 +18,7 @@ class RegisterRequest(BaseModel):
 
 class UserResponse(BaseModel):
     user_id: int
+    driver_id: int | None = None
     username: str
     email: str
     phone_number: str | None = None

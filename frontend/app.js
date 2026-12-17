@@ -1812,7 +1812,8 @@ function displayAdminDatabases(container, databases) {
 
                         updateDriverOrderStatus(
                             order.order_id,
-                            "ON_THE_WAY"
+                            "ON_THE_WAY",
+                            order.restaurant_region_id
                         );
                     }
                 });
@@ -1836,7 +1837,8 @@ function displayAdminDatabases(container, databases) {
 
                         updateDriverOrderStatus(
                             order.order_id,
-                            "DELIVERED"
+                            "DELIVERED",
+                            order.restaurant_region_id
                         );
                     }
                 });
@@ -1989,37 +1991,36 @@ function displayAdminDatabases(container, databases) {
 
     // update delivery status
 
-    async function updateDriverOrderStatus(orderId, status) {
+    async function updateDriverOrderStatus(orderId, status, regionId) {
+    try {
+        const query = regionId
+            ? `?region_id=${encodeURIComponent(regionId)}`
+            : `?region_id=${encodeURIComponent(REGION_ID)}`;
 
-        try {
-
-            const response = await apiFetch(
-                `${API_URL}/orders/${encodeURIComponent(orderId)}/status`,
-                {
-                    method: "PATCH",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify({
-                        status: status
-                    })
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Unable to update status");
+        const response = await apiFetch(
+            `${API_URL}/orders/${encodeURIComponent(orderId)}/status${query}`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    status: status
+                })
             }
+        );
 
-            await loadDriverOrders();
-
-        } catch (error) {
-
-            console.error(error);
-            alert("Unable to update delivery status.");
+        if (!response.ok) {
+            throw new Error("Unable to update status");
         }
+
+        await loadDriverOrders();
+    } catch (error) {
+        console.error(error);
+        alert("Unable to update delivery status.");
     }
+}
+
 
 })();
 

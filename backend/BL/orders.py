@@ -1,5 +1,5 @@
 import psycopg2
-from backend.schemas.orders import OrderCreateRequest, OrderStatusUpdate
+from backend.schemas.orders import OrderCreateRequest, OrderResponse, OrderStatusUpdate
 from databases.nosql import mongo_database, kafka_database, redis_database
 from databases.sql import orders_repo
 
@@ -107,4 +107,25 @@ def update_order_status(
         redis_database.release_distributed_lock(lock_key)
     return updated
     
+def get_customer_orders(
+    customer_id: int,
+    limit: int = 20,
+    offset: int = 0,
+) -> list[OrderResponse]:
+    """Returns order history for a specific customer."""
+    if customer_id <= 0:
+        raise ValueError("customer_id must be a positive integer.")
+    if limit <= 0 or limit > 100:
+        raise ValueError("limit must be between 1 and 100.")
+    if offset < 0:
+        raise ValueError("offset must be non-negative.")
 
+    orders = orders_repo.get_orders_by_customer(
+        customer_id=customer_id,
+        limit=limit,
+        offset=offset,
+        use_replica=True,
+    )
+
+    return [OrderResponse(**order) for order in orders]
+ 
