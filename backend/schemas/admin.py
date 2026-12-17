@@ -1,6 +1,6 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+from typing import Any, Literal
 from pydantic import BaseModel
 from backend.schemas.orders import OrderStatus
 
@@ -58,3 +58,11 @@ class DatabaseStatus(BaseModel):
 
 class AdminDatabasesResponse(BaseModel):
     databases: list[DatabaseStatus]
+
+KafkaTopic = Literal["driver-locations", "order-status-events"]
+
+
+class AdminEventsResponse(BaseModel):
+    topic: KafkaTopic
+    count: int
+    events: list[dict[str, Any]]

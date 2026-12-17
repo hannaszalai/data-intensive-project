@@ -2,9 +2,11 @@ from fastapi import APIRouter, HTTPException, Query, status
 from backend.schemas.admin import (
     AdminDatabasesResponse,
     AdminDriverResponse,
+    AdminEventsResponse,
     AdminOrderResponse,
     AdminStatisticsResponse,
     AdminUserResponse,
+    KafkaTopic,
 )
 from backend.schemas.restaurants import RestaurantResponse
 import backend.BL.admin as admin_bl
@@ -113,3 +115,21 @@ def get_admin_databases():
     Output: AdminDatabasesResponse listing health checks for all database nodes.
     """
     return admin_bl.get_admin_databases()
+
+@router.get("/events/{topic}", response_model=AdminEventsResponse)
+def get_admin_events(
+    topic: KafkaTopic,
+    limit: int = Query(
+        default=10,
+        ge=1,
+        le=50,
+    ),
+):
+    """Returns recent events from a Kafka topic (driver-locations or order-status-events)."""
+    try:
+        return admin_bl.get_kafka_events(topic=topic, limit=limit)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=str(exc),
+        ) from exc

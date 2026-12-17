@@ -1,3 +1,4 @@
+from backend.schemas.admin import AdminEventsResponse, KafkaTopic
 from databases.nosql import mongo_database, redis_database, kafka_database, serialization
 from kafka.admin import KafkaAdminClient
 from databases.sql.connection import get_connection
@@ -175,3 +176,13 @@ def get_admin_databases() -> dict:
             _check_kafka(),
         ]
     }
+
+
+def get_kafka_events(topic: KafkaTopic, limit: int = 10) -> AdminEventsResponse:
+    """Reads recent events from the selected Kafka topic."""
+    events = kafka_database.consume_recent_events(topic=topic, max_messages=limit)
+    return AdminEventsResponse(
+        topic=topic,
+        count=len(events),
+        events=events,
+    )

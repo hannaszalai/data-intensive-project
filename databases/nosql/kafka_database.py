@@ -197,8 +197,6 @@ def consume_recent_events(topic: str, max_messages: int = 10) -> list:
         group_id=None
     )
 
-    consumer.seek_to_beginning()
-
     messages = []
     for msg in consumer:
         messages.append(msg.value)

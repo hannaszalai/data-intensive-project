@@ -129,3 +129,31 @@ def get_customer_orders(
 
     return [OrderResponse(**order) for order in orders]
  
+def get_order_by_id(
+    order_id: int,
+    region_id: str,
+    use_replica: bool = True,
+) -> OrderResponse:
+    """Returns a single order and its line items using composite PK (partition pruning)."""
+    if order_id <= 0:
+        raise ValueError("order_id must be a positive integer.")
+    if not region_id or not region_id.strip():
+        raise ValueError("region_id is required.")
+
+    clean_region = region_id.strip()
+
+    order = orders_repo.get_order_by_id(
+        order_id=order_id,
+        restaurant_region_id=clean_region,
+        use_replica=use_replica,
+    )
+    if not order:
+        raise LookupError(f"Order {order_id} not found in region {clean_region}.")
+
+    order["items"] = orders_repo.get_order_items(
+        order_id=order_id,
+        restaurant_region_id=clean_region,
+        use_replica=use_replica,
+    )
+
+    return OrderResponse(**order)

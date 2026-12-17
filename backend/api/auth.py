@@ -1,7 +1,8 @@
 from fastapi import APIRouter, HTTPException, status
 import bcrypt
-from backend.schemas.auth import LoginRequest, LoginResponse, UserResponse
+from backend.schemas.auth import LoginRequest, LoginResponse, RegisterRequest, UserResponse
 from databases.sql import users_repo
+import backend.BL.auth as auth_bl
 
 router = APIRouter(tags=["Auth & Users"])
 
@@ -60,3 +61,23 @@ def login(payload: LoginRequest) -> LoginResponse:
         message="Login successful",
         user=user_data,
     )
+
+@router.post(
+    "/register",
+    response_model=LoginResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register(payload: RegisterRequest) -> LoginResponse:
+    """Registers a new user in PostgreSQL primary."""
+    try:
+        return auth_bl.register_user(payload)
+    except RuntimeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc

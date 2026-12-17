@@ -17,3 +17,16 @@ class DriverOrderResponse(BaseModel):
     total_amount: Decimal
     created_at: datetime
     items: list[OrderItemResponse] = []
+
+class DriverLocationUpdate(BaseModel):
+    latitude: float
+    longitude: float
+    order_id: int | str | None
+
+
+class DriverLocationResponse(BaseModel):
+    message: str
+    driver_id: int
+    latitude: float
+    longitude: float
+    order_id: str | None = None
