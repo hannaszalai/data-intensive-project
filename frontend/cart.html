@@ -66,7 +66,28 @@
 
         <section id="payment-section">
 
-            <h2 class="cart-title">Payment Method</h2>
+            <div class="delivery-address-box">
+
+    <h2 class="cart-title">Delivery Address</h2>
+
+    <label for="delivery-address">
+        Where should we deliver your order?
+    </label>
+
+    <input type="text"
+           id="delivery-address"
+           placeholder="Street, number and city"
+           autocomplete="street-address"
+           required>
+
+    <p id="delivery-address-error" hidden>
+        Please enter a valid delivery address.
+    </p>
+
+</div>
+
+<h2 class="cart-title">Payment Method</h2>
+
 
             <div class="payment-methods">
 

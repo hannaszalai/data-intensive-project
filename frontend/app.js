@@ -5,7 +5,9 @@ const IMAGE_PATH = "images/customer/";
 const restaurantImages = {
     "REST-101": "pizzarestaurant.png",
     "REST-102": "sushirestaurant.png",
-    "REST-103": "saladrestaurant.png"
+    "REST-103": "saladrestaurant.png",
+    "REST-104": "burgerrestaurant.png",
+    "REST-105": "indianrestaurant.png"
 };
 
 const productImages = {
@@ -573,19 +575,31 @@ async function checkout() {
         return;
     }
 
-    const deliveryAddress = prompt("Delivery address:");
+    const addressInput = document.getElementById("delivery-address");
+const addressError = document.getElementById("delivery-address-error");
 
-    if (!deliveryAddress || !deliveryAddress.trim()) return;
+const deliveryAddress = addressInput.value.trim();
+
+if (deliveryAddress.length < 3) {
+    addressError.hidden = false;
+    addressInput.focus();
+    return;
+}
+
+addressError.hidden = true;
+
 
     const order = {
-        restaurant_id: cart[0].restaurantId,
-        restaurant_region_id: REGION_ID,
-        delivery_address: deliveryAddress.trim(),
-        payment_method: paymentMethod,
-        items: cart.map(item => ({
-            menu_item_id: item.id,
-            quantity: item.quantity
-        }))
+    customer_id: Number(accountId("customer_id")),
+    restaurant_id: cart[0].restaurantId,
+    restaurant_region_id: REGION_ID,
+    delivery_address: deliveryAddress.trim(),
+    payment_method: paymentMethod,
+    items: cart.map(item => ({
+        menu_item_id: item.id,
+        amount: item.quantity,
+        unit_price: item.price
+    }))
     };
 
     const payButton = document.getElementById("pay-button");
@@ -611,10 +625,9 @@ async function checkout() {
 
         const data = await response.json();
 
-        if (!data.order_id || data.confirmed !== true) {
+        if (!data.order_id) {
             throw new Error("Order not confirmed");
         }
-
         saveCart([]);
 
         displayCart();
@@ -664,6 +677,7 @@ async function checkout() {
 
 let restaurantOrders = [];
 let restaurantMenu = [];
+let restaurantVersion = 0;
 let restaurantOrderFilter = "NEW";
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -735,7 +749,7 @@ async function loadRestaurantOrders() {
     try {
 
         const response = await apiFetch(
-            `${API_URL}/restaurants/${accountId("restaurant_id")}/orders`
+            `${API_URL}/restaurants/${accountId("restaurant_id")}/orders?region_id=${REGION_ID}`
         );
 
         if (!response.ok) {
@@ -744,7 +758,7 @@ async function loadRestaurantOrders() {
 
         const data = await response.json();
 
-        restaurantOrders = data.orders;
+        restaurantOrders = data;
 
         displayRestaurantOrders();
 
@@ -819,8 +833,7 @@ function displayRestaurantOrders() {
             const product = document.createElement("p");
 
             product.textContent =
-                item.quantity + " × " + item.name;
-
+                item.amount + " × " + item.menu_item_id;
             items.appendChild(product);
         });
 
@@ -931,7 +944,7 @@ async function updateRestaurantOrderStatus(orderId, status) {
     try {
 
         const response = await apiFetch(
-            `${API_URL}/orders/${encodeURIComponent(orderId)}/status`,
+            `${API_URL}/orders/${encodeURIComponent(orderId)}/status?region_id=${REGION_ID}`,
             {
                 method: "PATCH",
 
@@ -986,7 +999,7 @@ async function loadRestaurantMenu() {
     try {
 
         const response = await apiFetch(
-            `${API_URL}/restaurants/${accountId("restaurant_id")}/menu`
+           `${API_URL}/restaurants/${accountId("restaurant_id")}/menu?region_id=${REGION_ID}`
         );
 
         if (!response.ok) {
@@ -995,8 +1008,9 @@ async function loadRestaurantMenu() {
 
         const data = await response.json();
 
-        restaurantMenu = data.menu;
-
+        restaurantMenu = data.Menus;
+        restaurantVersion = data.version;
+        
         displayRestaurantMenu();
 
     } catch (error) {
@@ -1165,8 +1179,8 @@ async function editRestaurantProduct(product = null) {
     try {
 
         const url = product
-            ? `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${encodeURIComponent(product.ItemID)}`
-            : `${API_URL}/restaurants/${accountId("restaurant_id")}/menu`;
+            ? `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${encodeURIComponent(product.ItemID)}?region_id=${REGION_ID}`
+            : `${API_URL}/restaurants/${accountId("restaurant_id")}/menu?region_id=${REGION_ID}`;
 
         const response = await apiFetch(url, {
 
@@ -1176,7 +1190,17 @@ async function editRestaurantProduct(product = null) {
                 "Content-Type": "application/json"
             },
 
-            body: JSON.stringify(updatedProduct)
+            body: JSON.stringify(product
+    ? {
+        expected_version: restaurantVersion,
+        updates: updatedProduct
+    }
+    : {
+        ...updatedProduct,
+        ItemID: "ITEM-" + Date.now()
+    }
+)
+           
         });
 
         if (!response.ok) {
@@ -1199,7 +1223,7 @@ async function deleteRestaurantProduct(itemId) {
     try {
 
         const response = await apiFetch(
-            `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${encodeURIComponent(itemId)}`,
+            `${API_URL}/restaurants/${accountId("restaurant_id")}/menu/${encodeURIComponent(itemId)}?region_id=${REGION_ID}`,
             {
                 method: "DELETE"
             }
@@ -1273,7 +1297,7 @@ async function loadAdminDashboard() {
         ]);
 
         statistics = statsData;
-        orders = ordersData.orders;
+        orders = ordersData;
 
         displayAdminStatistics(statistics);
 
@@ -1415,7 +1439,7 @@ function displayAdminOrders(orders, tbody) {
         row.insertCell().textContent =
             order.total == null
                 ? "—"
-                : Number(order.total).toFixed(2) + "€";
+                : Number(order.total_amount).toFixed(2) + "€";
     });
 }
 
@@ -1461,16 +1485,16 @@ async function showAdminSection(section) {
 
             case "users":
 
-                data = (await adminFetch("/admin/users")).users;
+                data = await adminFetch("/admin/users");
 
                 displayAdminTable(
                     content,
                     ["ID", "Name", "Role"],
 
                     data.map(user => [
-                        user.id,
-                        user.name,
-                        user.role
+                       user.user_id,
+                       user.username,
+                       user.role
                     ])
                 );
 
@@ -1478,7 +1502,7 @@ async function showAdminSection(section) {
 
             case "restaurants":
 
-                data = (await adminFetch("/admin/restaurants")).restaurants;
+                data = await adminFetch("/admin/restaurants");
 
                 displayAdminTable(
                     content,
@@ -1496,16 +1520,16 @@ async function showAdminSection(section) {
 
             case "drivers":
 
-                data = (await adminFetch("/admin/drivers")).drivers;
+                data = await adminFetch("/admin/drivers");
 
                 displayAdminTable(
                     content,
                     ["ID", "Name", "Status"],
 
                     data.map(driver => [
-                        driver.id,
-                        driver.name,
-                        driver.status
+                        driver.driver_id,
+                        driver.username,
+                        driver.is_available ? "Available" : "Unavailable"
                     ])
                 );
 
@@ -1513,7 +1537,7 @@ async function showAdminSection(section) {
 
             case "orders":
 
-                data = (await adminFetch("/admin/orders")).orders;
+                data = await adminFetch("/admin/orders");
 
                 const tbody = createAdminTable(
                     content,
@@ -1692,7 +1716,7 @@ function displayAdminDatabases(container, databases) {
 
             const data = await response.json();
 
-            driverOrders = data.orders;
+            driverOrders = data;
 
             displayDriverOrders();
 
@@ -1922,7 +1946,7 @@ function displayAdminDatabases(container, databases) {
 
         const details = [
             "Order: #" + order.order_id,
-            "Customer: " + order.customer_name,
+            "Customer: " + (order.customer_name || order.customer_id),
             "Restaurant: " + order.restaurant_name,
             "Pickup: " + order.pickup_address,
             "Delivery: " + order.delivery_address,
@@ -1947,7 +1971,7 @@ function displayAdminDatabases(container, databases) {
             const paragraph = document.createElement("p");
 
             paragraph.textContent =
-                item.quantity + " × " + item.name;
+                item.amount + " × " + item.menu_item_id;
 
             container.appendChild(paragraph);
         });
@@ -1955,8 +1979,7 @@ function displayAdminDatabases(container, databases) {
         const total = document.createElement("strong");
 
         total.textContent =
-            "Total: " + Number(order.total).toFixed(2) + "€";
-
+            "Total: " + Number(order.total_amount).toFixed(2) + "€";
         container.appendChild(total);
 
         document.getElementById(
@@ -2001,7 +2024,6 @@ function displayAdminDatabases(container, databases) {
 })();
 
 // login
-
 document.addEventListener("DOMContentLoaded", () => {
 
     const loginForm = document.getElementById("login-form");
@@ -2034,7 +2056,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     },
 
                     body: JSON.stringify({
-                        username: username,
+                        email: username.trim(),
                         password: password
                     })
                 }
@@ -2046,15 +2068,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const data = await response.json();
 
-            const role = data.role.toLowerCase();
+            const role = data.user.role.toLowerCase();
 
             if (Object.hasOwn(rolePages, role)) {
 
                 sessionStorage.setItem(
                     "foodgo_account",
                     JSON.stringify({
-                        restaurant_id: data.restaurant_id,
-                        driver_id: data.driver_id
+                        customer_id: data.user.user_id,
+                        restaurant_id: data.user.restaurant_id,
+                        driver_id: data.user.driver_id
                     })
                 );
 
@@ -2074,4 +2097,131 @@ document.addEventListener("DOMContentLoaded", () => {
             );
         }
     });
+});
+
+// Customer order history
+
+async function loadCustomerOrders() {
+
+    const container = document.getElementById(
+        "customer-orders-list"
+    );
+
+    container.textContent = "Loading orders...";
+
+    try {
+
+        const customerId = accountId("customer_id");
+
+        const response = await apiFetch(
+            `${API_URL}/orders/customer/${customerId}`
+        );
+
+        if (response.status === 404) {
+            container.textContent =
+                "Order history is currently unavailable.";
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("Unable to load orders");
+        }
+
+        const data = await response.json();
+
+        const orders = Array.isArray(data)
+            ? data
+            : data.orders;
+
+        if (!Array.isArray(orders)) {
+            throw new Error("Invalid order response");
+        }
+
+        container.innerHTML = "";
+
+        if (orders.length === 0) {
+            container.textContent = "You have no orders yet.";
+            return;
+        }
+
+        orders.forEach(order => {
+
+            const card = document.createElement("article");
+            card.className = "customer-order-card";
+
+            const title = document.createElement("h3");
+            title.textContent = "Order #" + order.order_id;
+
+            const restaurant = document.createElement("p");
+
+            const restaurantInfo = restaurants.find(
+                item => item.RestaurantID === order.restaurant_id
+            );
+
+            restaurant.textContent = "Restaurant: " +
+                (restaurantInfo?.Name || order.restaurant_id);
+
+            const date = document.createElement("p");
+            date.textContent = "Date: " +
+                new Date(order.created_at).toLocaleString();
+
+            const address = document.createElement("p");
+            address.textContent = "Delivery address: " +
+                order.delivery_address;
+
+            const status = document.createElement("p");
+            status.className = "customer-order-status";
+            status.textContent = "Status: " +
+                String(order.status).replace(/_/g, " ");
+
+            const total = document.createElement("strong");
+            total.textContent = "Total: " +
+                Number(order.total_amount).toFixed(2) + "€";
+
+            card.append(
+                title,
+                restaurant,
+                date,
+                address,
+                status,
+                total
+            );
+
+            container.appendChild(card);
+        });
+
+    } catch (error) {
+
+        console.error(error);
+
+        container.textContent =
+            "Unable to load your orders. Please try again later.";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    if (!document.body.classList.contains("customer-page")) {
+        return;
+    }
+
+    const ordersButton = document.getElementById(
+        "customer-orders-button"
+    );
+
+    const ordersSection = document.getElementById(
+        "customer-orders-section"
+    );
+
+    ordersButton.addEventListener("click", () => {
+
+        ordersSection.hidden = false;
+
+        loadCustomerOrders();
+
+        ordersSection.scrollIntoView({
+            behavior: "smooth"
+        });
+    });
+
 });
