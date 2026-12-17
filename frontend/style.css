@@ -1677,3 +1677,80 @@ body.driver-page {
 [hidden] {
     display: none !important;
 }
+
+/* Delivery address */
+
+.delivery-address-box {
+    margin-bottom: 30px;
+}
+
+.delivery-address-box label {
+    display: block;
+    margin-bottom: 12px;
+    color: #46583c;
+    font-weight: 600;
+}
+
+#delivery-address {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 18px;
+    border: 1px solid #819f65;
+    border-radius: 12px;
+    background: #f5f8ee;
+    color: #46583c;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+}
+
+#delivery-address:focus {
+    border: 2px solid #819f65;
+}
+
+#delivery-address-error {
+    color: #b43e3e;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+
+/* Customer order history */
+
+#customer-orders-section {
+    margin-top: 35px;
+    padding-bottom: 40px;
+}
+
+#customer-orders-list {
+    display: grid;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.customer-order-card {
+    background: #f5f8ee;
+    border-radius: 16px;
+    padding: 22px;
+    color: #46583c;
+}
+
+.customer-order-card h3 {
+    font-size: 21px;
+    margin: 0 0 15px;
+}
+
+.customer-order-card p {
+    margin: 8px 0;
+}
+
+.customer-order-status {
+    color: #58763f;
+    font-weight: bold;
+}
+
+.customer-order-card strong {
+    display: block;
+    margin-top: 15px;
+    font-size: 20px;
+}

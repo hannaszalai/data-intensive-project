@@ -32,10 +32,10 @@
                 <span>Cart (<span id="cart-count">0</span>)</span>
             </a>
 
-            <button class="sidebar-link" disabled>
-                <img src="images/customer/orders.png" alt="">
-                Orders
-            </button>
+            <button class="sidebar-link" id="customer-orders-button">
+    <img src="images/customer/orders.png" alt="">
+    Orders
+   </button>
 
             <button class="sidebar-link" disabled>
                 <img src="images/customer/profile.png" alt="">
@@ -94,6 +94,21 @@
             </div>
 
         </section>
+
+
+        <!-- customer orders -->
+
+<section id="customer-orders-section" hidden>
+
+    <h2 class="customer-title">My Orders</h2>
+
+    <p>View your previous orders and their current status.</p>
+
+    <div id="customer-orders-list">
+        <p>Loading orders...</p>
+    </div>
+
+</section>
 
     </main>
 
