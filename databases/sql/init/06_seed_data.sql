@@ -136,10 +136,10 @@ BEGIN
         -- Choose the restaurant region
         IF i % 2 = 0 THEN
             v_region := 'FI-HEL';
-            v_restaurant_id := 'REST-HEL-001';
+            v_restaurant_id := 'REST-201';
         ELSE
             v_region := 'FI-LPR';
-            v_restaurant_id := 'REST-LPR-001';
+            v_restaurant_id := 'REST-101';
         END IF;
 
         -- Unique marker for each seeded order
@@ -208,7 +208,7 @@ BEGIN
         )
         RETURNING order_id INTO v_order_id;
 
-        -- Create two items for the order
+                -- Create two items for the order
         INSERT INTO order_items (
             order_id,
             restaurant_region_id,
@@ -222,7 +222,7 @@ BEGIN
             v_order_id,
             v_region,
             1,
-            'ITEM-001',
+            CASE WHEN v_region = 'FI-HEL' THEN 'ITEM-2001' ELSE 'ITEM-1001' END,
             2,
             9.50
         ),
@@ -230,7 +230,7 @@ BEGIN
             v_order_id,
             v_region,
             2,
-            'ITEM-002',
+            CASE WHEN v_region = 'FI-HEL' THEN 'ITEM-2002' ELSE 'ITEM-1002' END,
             1,
             6.50
         );
