@@ -1117,64 +1117,47 @@ function displayRestaurantMenu() {
 
 async function editRestaurantProduct(product = null) {
 
-    const name = prompt(
-        "Product name:",
-        product?.Name || ""
-    );
+    const dialog = document.getElementById("restaurant-product-dialog");
 
-    if (!name || !name.trim()) return;
+    document.getElementById("restaurant-product-title").textContent =
+        product ? "Edit product" : "Add product";
 
-    const category = prompt(
-        "Category:",
-        product?.Category || ""
-    );
+    document.getElementById("product-name").value =
+        product?.Name || "";
 
-    if (!category || !category.trim()) return;
+    document.getElementById("product-category").value =
+        product?.Category || "";
 
-    const description = prompt(
-        "Description:",
-        product?.Description || ""
-    );
+    document.getElementById("product-description").value =
+        product?.Description || "";
 
-    if (description === null) return;
+    document.getElementById("product-price").value =
+        product?.Price ?? "";
 
-    const priceInput = prompt(
-        "Price:",
-        product?.Price ?? ""
-    );
+    document.getElementById("product-available").checked =
+        product?.Available !== false;
 
-    if (priceInput === null || !priceInput.trim()) return;
+    dialog.returnValue = "";
 
-    const price = Number(priceInput.replace(",", "."));
+    const result = await new Promise(resolve => {
+        dialog.addEventListener("close", () => {
+            resolve(dialog.returnValue);
+        }, { once: true });
 
-    if (!Number.isFinite(price) || price < 0) {
+        dialog.showModal();
+    });
 
-        alert("Invalid price.");
-        return;
-    }
-
-    const available = prompt(
-        "Available? (yes/no)",
-        product?.Available === false ? "no" : "yes"
-    );
-
-    if (available === null) return;
-
-    const availability = available.trim().toLowerCase();
-
-    if (!["yes", "no"].includes(availability)) {
-
-        alert("Please enter yes or no.");
-        return;
-    }
+    if (result !== "save") return;
 
     const updatedProduct = {
-        Name: name.trim(),
-        Category: category.trim(),
-        Description: description,
-        Price: price,
-        Available: availability === "yes"
+        Name: document.getElementById("product-name").value.trim(),
+        Category: document.getElementById("product-category").value.trim(),
+        Description: document.getElementById("product-description").value,
+        Price: Number(document.getElementById("product-price").value),
+        Available: document.getElementById("product-available").checked
     };
+
+    if (!updatedProduct.Name || !updatedProduct.Category) return;
 
     try {
 
@@ -1218,7 +1201,19 @@ async function editRestaurantProduct(product = null) {
 
 async function deleteRestaurantProduct(itemId) {
 
-    if (!confirm("Delete this product?")) return;
+    const dialog = document.getElementById("restaurant-delete-dialog");
+
+dialog.returnValue = "";
+
+const result = await new Promise(resolve => {
+    dialog.addEventListener("close", () => {
+        resolve(dialog.returnValue);
+    }, { once: true });
+
+    dialog.showModal();
+});
+
+if (result !== "delete") return;
 
     try {
 
@@ -1424,20 +1419,20 @@ function displayAdminOrders(orders, tbody) {
             "#" + order.order_id;
 
         row.insertCell().textContent =
-            order.customer || "—";
+            order.customer_name || order.customer_id || "—";
 
         row.insertCell().textContent =
-            order.restaurant || "—";
+            order.restaurant_name || order.restaurant_id || "—";
 
         row.insertCell().textContent =
-            order.driver || "—";
+            order.driver_name || order.driver_id || "—";
 
         row.insertCell().appendChild(
             createAdminStatus(order.status)
         );
 
         row.insertCell().textContent =
-            order.total == null
+            order.total_amount == null
                 ? "—"
                 : Number(order.total_amount).toFixed(2) + "€";
     });
@@ -1800,11 +1795,10 @@ function displayAdminDatabases(container, databases) {
                     "To Pickup"
                 );
 
-                pickupButton.addEventListener("click", () => {
-
+                pickupButton.addEventListener("click", async () => {
                     showDriverRoute(order);
 
-                    const collected = confirm(
+                    const collected = await showDriverConfirmation(
                         "Have you collected the order?"
                     );
 
@@ -1831,10 +1825,9 @@ function displayAdminDatabases(container, databases) {
                 deliveredButton.textContent =
                     "Mark as delivered";
 
-                deliveredButton.addEventListener("click", () => {
+                deliveredButton.addEventListener("click", async () => {
 
-                    if (confirm("Confirm delivery?")) {
-
+                    if (await showDriverConfirmation("Confirm delivery?")) {
                         updateDriverOrderStatus(
                             order.order_id,
                             "DELIVERED",
@@ -1937,6 +1930,22 @@ function displayAdminDatabases(container, databases) {
 
         displayDriverOrders();
     }
+
+    function showDriverConfirmation(message) {
+    return new Promise(resolve => {
+        const dialog = document.getElementById("driver-confirm-dialog");
+
+        document.getElementById("driver-confirm-message").textContent = message;
+
+        dialog.returnValue = "";
+
+        dialog.addEventListener("close", () => {
+            resolve(dialog.returnValue === "confirm");
+        }, { once: true });
+
+        dialog.showModal();
+    });
+}
 
     function showDriverDetails(order) {
 
