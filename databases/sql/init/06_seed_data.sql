@@ -7,6 +7,8 @@
 -- Creates:
 --   120 demo customers
 --   10 demo drivers
+--   5 demo restaurant owners
+--   2 demo admins
 --   300 regional orders
 --   600 order items
 --   300 mock payments
@@ -20,8 +22,8 @@
 --   payments and regional partitions must exist.
 --
 -- Note:
---   Restaurant and menu item IDs are placeholders.
---   They must be synchronized with MongoDB.
+--   Restaurant IDs (REST-101, REST-201) and menu item IDs
+--   (ITEM-1001/1002, ITEM-2001/2002) are synchronized with MongoDB.
 -- =====================================================
 
 BEGIN;
@@ -113,7 +115,55 @@ FROM users u
 WHERE u.username ~ '^demo_driver_[0-9]+$'                
   AND split_part(u.username, '_', 3)::INT                
       BETWEEN 1 AND 10                                   
-ON CONFLICT (driver_id) DO NOTHING;                      
+ON CONFLICT (driver_id) DO NOTHING; 
+
+-- =====================================================
+-- 1C. GENERATE RESTAURANT OWNERS
+-- =====================================================
+
+WITH hashed AS (
+    SELECT crypt('DEMO_ONLY_NOT_A_PASSWORD_HASH', gen_salt('bf')) AS pwd
+)
+INSERT INTO users (
+    username,
+    email,
+    phone_number,
+    password_hash,
+    role
+)
+SELECT
+    'demo_restaurant_' || n,
+    'restaurant' || n || '@foodgo.test',
+    '+358460' || LPAD(n::TEXT, 6, '0'),
+    hashed.pwd,
+    'RESTAURANT'
+FROM generate_series(1, 5) AS n, hashed
+ON CONFLICT (username) DO UPDATE
+SET password_hash = EXCLUDED.password_hash;
+
+-- =====================================================
+-- 1D. GENERATE ADMINS
+-- =====================================================
+
+WITH hashed AS (
+    SELECT crypt('DEMO_ONLY_NOT_A_PASSWORD_HASH', gen_salt('bf')) AS pwd
+)
+INSERT INTO users (
+    username,
+    email,
+    phone_number,
+    password_hash,
+    role
+)
+SELECT
+    'demo_admin_' || n,
+    'admin' || n || '@foodgo.test',
+    '+358470' || LPAD(n::TEXT, 6, '0'),
+    hashed.pwd,
+    'ADMIN'
+FROM generate_series(1, 2) AS n, hashed
+ON CONFLICT (username) DO UPDATE
+SET password_hash = EXCLUDED.password_hash;
 
 
 -- =====================================================
@@ -324,7 +374,6 @@ SELECT
     tableoid::regclass AS physical_partition,
     COUNT(*) AS total_orders
 FROM orders
-WHERE delivery_address LIKE 'FOODGO-SEED-%'
 GROUP BY restaurant_region_id, tableoid
 ORDER BY restaurant_region_id;
 
