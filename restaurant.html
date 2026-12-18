@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodGo - Restaurant</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="restaurant-page">
+
+    <!-- sidebar -->
+
+    <aside class="restaurant-sidebar">
+
+        <img src="images/logo.png"
+             alt="FoodGo"
+             class="restaurant-logo">
+
+        <nav class="restaurant-navigation">
+
+            <button class="restaurant-link active" id="restaurant-orders-button">
+                <img src="images/customer/orders.png" alt="">
+                <span>Orders</span>
+            </button>
+
+            <button class="restaurant-link" id="restaurant-menu-button">
+                <img src="images/restaurant/menu.png" alt="">
+                <span>Menu</span>
+            </button>
+
+            <button class="restaurant-link" disabled>
+                <img src="images/restaurant/statistics.png" alt="">
+                <span>Statistics</span>
+            </button>
+
+            <button class="restaurant-link" disabled>
+                <img src="images/customer/profile.png" alt="">
+                <span>Profile</span>
+            </button>
+
+        </nav>
+
+    </aside>
+
+    <main class="restaurant-content">
+
+        <!-- orders -->
+
+        <section id="restaurant-orders-section">
+
+            <h1 class="restaurant-title">Incoming Orders</h1>
+
+            <div class="order-filters">
+
+                <button class="order-filter active" data-status="new">
+                    New (<span id="new-count">0</span>)
+                </button>
+
+                <button class="order-filter" data-status="preparing">
+                    Preparing (<span id="preparing-count">0</span>)
+                </button>
+
+                <button class="order-filter" data-status="ready">
+                    Ready (<span id="ready-count">0</span>)
+                </button>
+
+                <button class="order-filter" data-status="completed">
+                    Completed
+                </button>
+
+            </div>
+
+            <div id="restaurant-orders-list" class="restaurant-orders-list">
+
+                <p>No orders available.</p>
+
+            </div>
+
+        </section>
+
+        <!-- menu -->
+
+        <section id="restaurant-menu-section" hidden>
+
+            <h1 class="restaurant-title">Manage Menu</h1>
+
+            <button id="add-menu-item" class="add-menu-item">
+                + Add product
+            </button>
+
+            <div id="restaurant-menu-list" class="restaurant-menu-list">
+
+                <p>No products available.</p>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <dialog id="restaurant-product-dialog" class="restaurant-dialog">
+
+    <h2 id="restaurant-product-title">Add product</h2>
+
+    <form id="restaurant-product-form" method="dialog">
+
+        <label for="product-name">Product name</label>
+        <input id="product-name" type="text" required>
+
+        <label for="product-category">Category</label>
+        <input id="product-category" type="text" required>
+
+        <label for="product-description">Description</label>
+        <textarea id="product-description" rows="3"></textarea>
+
+        <label for="product-price">Price (€)</label>
+        <input id="product-price" type="number" min="0" step="0.01" required>
+
+        <label class="product-availability">
+            <input id="product-available" type="checkbox" checked>
+            Available
+        </label>
+
+        <div class="restaurant-dialog-actions">
+            <button type="submit" value="save">
+                Save
+            </button>
+
+            <button type="submit" value="cancel" formnovalidate>
+                Cancel
+            </button>
+        </div>
+
+    </form>
+
+</dialog>
+
+<dialog id="restaurant-delete-dialog" class="restaurant-dialog">
+
+    <h2>Delete product</h2>
+
+    <p>Are you sure you want to delete this product?</p>
+
+    <form method="dialog" class="restaurant-dialog-actions">
+        <button value="delete">Delete</button>
+        <button value="cancel">Cancel</button>
+    </form>
+
+</dialog>
+
+    <script src="app.js"></script>
+
+</body>
+
+</html>
