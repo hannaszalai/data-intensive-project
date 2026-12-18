@@ -131,31 +131,34 @@ DECLARE
     v_address TEXT;
 BEGIN
 
+    -- Skip seeding if orders already exist
+    IF EXISTS (SELECT 1 FROM orders LIMIT 1) THEN
+        RETURN;
+    END IF;
+
     FOR i IN 1..300 LOOP
 
-        -- Choose the restaurant region
+        -- Choose the restaurant region and a real delivery address
         IF i % 2 = 0 THEN
             v_region := 'FI-HEL';
             v_restaurant_id := 'REST-201';
+            v_address := CASE (i / 2) % 3
+                WHEN 0 THEN 'Mannerheimintie 10, Helsinki'
+                WHEN 1 THEN 'Aleksanterinkatu 52, Helsinki'
+                ELSE 'Fredrikinkatu 33, Helsinki'
+            END;
         ELSE
             v_region := 'FI-LPR';
             v_restaurant_id := 'REST-101';
+            v_address := CASE (i / 2) % 4
+                WHEN 0 THEN 'Skinnarilankatu 34, Lappeenranta'
+                WHEN 1 THEN 'Valtakatu 20, Lappeenranta'
+                WHEN 2 THEN 'Kauppakatu 15, Lappeenranta'
+                ELSE 'Saimaankatu 11, Lappeenranta'
+            END;
         END IF;
 
-        -- Unique marker for each seeded order
-        v_address :=
-            'FOODGO-SEED-' ||
-            LPAD(i::TEXT, 4, '0');
-
-        -- Skip previously generated orders
-        IF EXISTS (
-            SELECT 1
-            FROM orders
-            WHERE delivery_address = v_address
-              AND restaurant_region_id = v_region
-        ) THEN
-            CONTINUE;
-        END IF;
+        
 
         -- Find an existing demo customer
         SELECT c.customer_id
@@ -274,7 +277,6 @@ SELECT
     '-' || o.order_id
 
 FROM orders o
-WHERE o.delivery_address LIKE 'FOODGO-SEED-%'
 
 ON CONFLICT (
     order_id,
@@ -343,7 +345,6 @@ JOIN order_items oi
    AND oi.restaurant_region_id =
        o.restaurant_region_id
 
-WHERE o.delivery_address LIKE 'FOODGO-SEED-%'
 
 GROUP BY
     o.order_id,
