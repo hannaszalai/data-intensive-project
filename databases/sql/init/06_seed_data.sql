@@ -123,6 +123,14 @@ ON CONFLICT (driver_id) DO NOTHING;
 
 WITH hashed AS (
     SELECT crypt('DEMO_ONLY_NOT_A_PASSWORD_HASH', gen_salt('bf')) AS pwd
+),
+demo_restaurants(n, rest_id) AS (
+    VALUES
+        (1, 'REST-101'),
+        (2, 'REST-201'),
+        (3, 'REST-102'),
+        (4, 'REST-202'),
+        (5, 'REST-103')
 )
 INSERT INTO users (
     username,
@@ -132,12 +140,12 @@ INSERT INTO users (
     role
 )
 SELECT
-    'demo_restaurant_' || n,
-    'restaurant' || n || '@foodgo.test',
-    '+358460' || LPAD(n::TEXT, 6, '0'),
+    dr.rest_id,
+    'restaurant' || dr.n || '@foodgo.test',
+    '+358460' || LPAD(dr.n::TEXT, 6, '0'),
     hashed.pwd,
     'RESTAURANT'
-FROM generate_series(1, 5) AS n, hashed
+FROM demo_restaurants dr, hashed
 ON CONFLICT (username) DO UPDATE
 SET password_hash = EXCLUDED.password_hash;
 

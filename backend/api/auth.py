@@ -50,6 +50,7 @@ def login(payload: LoginRequest) -> LoginResponse:
     user_data = UserResponse(
         user_id=user["user_id"],
         driver_id=user["user_id"] if user["role"] == "DRIVER" else None,
+        restaurant_id=user["username"] if user["role"] == "RESTAURANT" else None,
         username=user["username"],
         email=user["email"],
         phone_number=user.get("phone_number"),

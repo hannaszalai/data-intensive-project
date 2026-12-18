@@ -11,6 +11,7 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     user_id: int
     driver_id: int | None = None
+    restaurant_id: str | None = None
     username: str
     email: str
     phone_number: str | None = None

@@ -1,6 +1,7 @@
 import bcrypt
-from backend.schemas.auth import LoginResponse, RegisterRequest, LoginResponse, UserResponse
+from backend.schemas.auth import LoginResponse, RegisterRequest, UserResponse
 from databases.sql import users_repo
+
 
 
 def hash_password(plain_password: str) -> str:
@@ -38,6 +39,7 @@ def register_user(payload: RegisterRequest) -> LoginResponse:
     user_data = UserResponse(
         user_id=new_user["user_id"],
         driver_id=new_user["user_id"] if new_user["role"] == "DRIVER" else None,
+        restaurant_id=new_user["username"] if new_user["role"] == "RESTAURANT" else None,
         username=new_user["username"],
         email=new_user["email"],
         phone_number=new_user.get("phone_number"),
